@@ -1,8 +1,9 @@
+use crate::utils::silent_cmd;
 use colored::*;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use sysinfo::{MemoryRefreshKind, RefreshKind, System};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct JunkCategoryInfo {
@@ -30,100 +31,174 @@ pub struct MemoryBoostResult {
     pub message: String,
 }
 
+struct TargetCategory {
+    id: &'static str,
+    name: &'static str,
+    description: &'static str,
+    paths: Vec<PathBuf>,
+    is_thumb_filter: bool,
+    is_recycle_bin: bool,
+}
+
+#[cfg(windows)]
+extern "system" {
+    fn OpenProcess(dw_desired_access: u32, b_inherit_handle: i32, dw_process_id: u32) -> isize;
+    fn CloseHandle(h_object: isize) -> i32;
+}
+
+#[cfg(windows)]
+#[link(name = "psapi")]
+extern "system" {
+    fn EmptyWorkingSet(h_process: isize) -> i32;
+}
+
 pub struct CleanerManager;
 
 impl CleanerManager {
     /// Returns predefined list of junk directory targets
-    fn get_target_directories() -> Vec<(&'static str, &'static str, &'static str, Option<PathBuf>)> {
+    fn get_target_categories() -> Vec<TargetCategory> {
+        let local_appdata = std::env::var("LOCALAPPDATA").unwrap_or_default();
+        let local_path = if local_appdata.is_empty() {
+            None
+        } else {
+            Some(PathBuf::from(&local_appdata))
+        };
+
+        let existing = |candidates: Vec<PathBuf>| -> Vec<PathBuf> {
+            candidates.into_iter().filter(|p| p.exists()).collect()
+        };
+
         let mut list = Vec::new();
 
         // 1. User Temp Directory
-        let user_temp = std::env::temp_dir();
-        list.push((
-            "user_temp",
-            "User Temporary Files (%TEMP%)",
-            "Temporary files and crash artifacts created by user applications",
-            Some(user_temp),
-        ));
+        list.push(TargetCategory {
+            id: "user_temp",
+            name: "User Temporary Files (%TEMP%)",
+            description: "Temporary files and installer extracts created by user applications",
+            paths: vec![std::env::temp_dir()],
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
 
         // 2. Windows System Temp
-        let sys_temp = PathBuf::from("C:\\Windows\\Temp");
-        list.push((
-            "sys_temp",
-            "Windows System Temp",
-            "System logs, installer extracts, and driver temporary files",
-            if sys_temp.exists() { Some(sys_temp) } else { None },
-        ));
+        list.push(TargetCategory {
+            id: "sys_temp",
+            name: "Windows System Temp",
+            description: "System logs, installer extracts, and driver temporary files",
+            paths: existing(vec![PathBuf::from("C:\\Windows\\Temp")]),
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
 
         // 3. Windows Update Download Cache
-        let wu_cache = PathBuf::from("C:\\Windows\\SoftwareDistribution\\Download");
-        list.push((
-            "wu_cache",
-            "Windows Update Download Cache",
-            "Already installed Windows Update installation archives",
-            if wu_cache.exists() { Some(wu_cache) } else { None },
-        ));
+        list.push(TargetCategory {
+            id: "wu_cache",
+            name: "Windows Update Download Cache",
+            description: "Already installed Windows Update installation archives",
+            paths: existing(vec![PathBuf::from("C:\\Windows\\SoftwareDistribution\\Download")]),
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
 
-        // 4. Windows Prefetch Cache
-        let prefetch = PathBuf::from("C:\\Windows\\Prefetch");
-        list.push((
-            "prefetch",
-            "Windows Prefetch Stale Data",
-            "Application launch history and stale prefetch cache files",
-            if prefetch.exists() { Some(prefetch) } else { None },
-        ));
+        // 4. Browser Caches (Chrome, Edge, Brave - safe cache only, preserves cookies/logins)
+        let mut browser_paths = Vec::new();
+        if let Some(ref lp) = local_path {
+            browser_paths.extend(existing(vec![
+                lp.join("Google\\Chrome\\User Data\\Default\\Cache\\Cache_Data"),
+                lp.join("Google\\Chrome\\User Data\\Default\\Code Cache"),
+                lp.join("Microsoft\\Edge\\User Data\\Default\\Cache\\Cache_Data"),
+                lp.join("Microsoft\\Edge\\User Data\\Default\\Code Cache"),
+                lp.join("BraveSoftware\\Brave-Browser\\User Data\\Default\\Cache\\Cache_Data"),
+            ]));
+        }
+        list.push(TargetCategory {
+            id: "browser_cache",
+            name: "Browser Web & Code Caches",
+            description: "Cached images and scripts from Chrome, Edge & Brave (preserves logins & cookies)",
+            paths: browser_paths,
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
 
-        // 5. Crash Dumps
-        let local_appdata = std::env::var("LOCALAPPDATA").unwrap_or_default();
-        let crash_dumps = if !local_appdata.is_empty() {
-            let p = PathBuf::from(&local_appdata).join("CrashDumps");
-            if p.exists() { Some(p) } else { None }
+        // 5. DirectX & GPU Shader Caches
+        let mut shader_paths = Vec::new();
+        if let Some(ref lp) = local_path {
+            shader_paths.extend(existing(vec![
+                lp.join("D3DSCache"),
+                lp.join("NVIDIA\\DXCache"),
+                lp.join("NVIDIA\\GLCache"),
+                lp.join("AMD\\DxCache"),
+            ]));
+        }
+        list.push(TargetCategory {
+            id: "shader_cache",
+            name: "DirectX & GPU Shader Caches",
+            description: "Compiled shader caches (D3D, NVIDIA, AMD); stale caches cause 3D microstutter",
+            paths: shader_paths,
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
+
+        // 6. Windows Prefetch Cache
+        list.push(TargetCategory {
+            id: "prefetch",
+            name: "Windows Prefetch Stale Data",
+            description: "Application launch history and stale prefetch cache files",
+            paths: existing(vec![PathBuf::from("C:\\Windows\\Prefetch")]),
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
+
+        // 7. Crash Dumps
+        let mut crash_paths = existing(vec![PathBuf::from("C:\\Windows\\Minidump")]);
+        if let Some(ref lp) = local_path {
+            crash_paths.extend(existing(vec![lp.join("CrashDumps")]));
+        }
+        list.push(TargetCategory {
+            id: "crash_dumps",
+            name: "Application & System Crash Dumps",
+            description: "Memory dump files (.dmp) saved when applications or drivers crash",
+            paths: crash_paths,
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
+
+        // 8. Delivery Optimization Cache
+        list.push(TargetCategory {
+            id: "delivery_cache",
+            name: "Delivery Optimization P2P Cache",
+            description: "Cached P2P update parts and network distribution files",
+            paths: existing(vec![PathBuf::from(
+                "C:\\Windows\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache",
+            )]),
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
+
+        // 9. Thumbnails Cache
+        let thumb_paths = if let Some(ref lp) = local_path {
+            existing(vec![lp.join("Microsoft\\Windows\\Explorer")])
         } else {
-            None
+            Vec::new()
         };
-        list.push((
-            "crash_dumps",
-            "Application Crash Dumps",
-            "Memory dump files (.dmp) saved when applications crash",
-            crash_dumps,
-        ));
+        list.push(TargetCategory {
+            id: "thumb_cache",
+            name: "File Explorer Thumbnail Cache",
+            description: "Cached folder and image previews that can cause Explorer freezes",
+            paths: thumb_paths,
+            is_thumb_filter: true,
+            is_recycle_bin: false,
+        });
 
-        // 6. DirectX Shader Caches
-        let shader_d3d = if !local_appdata.is_empty() {
-            let p = PathBuf::from(&local_appdata).join("D3DSCache");
-            if p.exists() { Some(p) } else { None }
-        } else {
-            None
-        };
-        list.push((
-            "shader_cache",
-            "DirectX Shader Cache",
-            "Cached compiled shaders; corrupted shaders cause severe stutter in 3D apps",
-            shader_d3d,
-        ));
-
-        // 7. Delivery Optimization Cache
-        let do_cache = PathBuf::from("C:\\Windows\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache");
-        list.push((
-            "delivery_cache",
-            "Delivery Optimization P2P Cache",
-            "Cached P2P update parts and network distribution files",
-            if do_cache.exists() { Some(do_cache) } else { None },
-        ));
-
-        // 8. Thumbnails Cache
-        let thumb_cache = if !local_appdata.is_empty() {
-            let p = PathBuf::from(&local_appdata).join("Microsoft\\Windows\\Explorer");
-            if p.exists() { Some(p) } else { None }
-        } else {
-            None
-        };
-        list.push((
-            "thumb_cache",
-            "File Explorer Thumbnail Cache",
-            "Cached folder and image previews that can cause Explorer freezes",
-            thumb_cache,
-        ));
+        // 10. Recycle Bin
+        list.push(TargetCategory {
+            id: "recycle_bin",
+            name: "Windows Recycle Bin",
+            description: "Deleted files awaiting permanent removal across all local drives",
+            paths: Vec::new(),
+            is_thumb_filter: false,
+            is_recycle_bin: true,
+        });
 
         list
     }
@@ -159,35 +234,90 @@ impl CleanerManager {
         (size, count)
     }
 
+    fn query_recycle_bin_stats() -> (u64, usize) {
+        let script = r#"
+        $shell = New-Object -ComObject Shell.Application
+        $bin = $shell.NameSpace(0xA)
+        $items = $bin.Items()
+        $size = ($items | Measure-Object -Property Size -Sum).Sum
+        if (-not $size) { $size = 0 }
+        Write-Output "$size|$($items.Count)"
+        "#;
+        if let Ok(out) = silent_cmd("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .output()
+        {
+            let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            let parts: Vec<&str> = text.split('|').collect();
+            if parts.len() == 2 {
+                let bytes = parts[0].trim().parse::<u64>().unwrap_or(0);
+                let count = parts[1].trim().parse::<usize>().unwrap_or(0);
+                return (bytes, count);
+            }
+        }
+        (0, 0)
+    }
+
     /// Scan all junk categories and return detailed breakdown
     pub fn scan_junk() -> Vec<JunkCategoryInfo> {
-        let targets = Self::get_target_directories();
+        let targets = Self::get_target_categories();
         let mut results = Vec::new();
 
-        for (id, name, desc, path_opt) in targets {
-            if let Some(path) = path_opt {
-                let is_thumb = id == "thumb_cache";
-                let (size_bytes, file_count) = Self::calculate_dir_stats(&path, is_thumb);
+        for cat in targets {
+            if cat.is_recycle_bin {
+                let (size_bytes, file_count) = Self::query_recycle_bin_stats();
                 results.push(JunkCategoryInfo {
-                    id: id.to_string(),
-                    name: name.to_string(),
-                    description: desc.to_string(),
-                    path_display: path.to_string_lossy().to_string(),
+                    id: cat.id.to_string(),
+                    name: cat.name.to_string(),
+                    description: cat.description.to_string(),
+                    path_display: "Shell::RecycleBin".to_string(),
                     size_bytes,
                     file_count,
                     is_available: true,
                 });
-            } else {
+                continue;
+            }
+
+            if cat.paths.is_empty() {
                 results.push(JunkCategoryInfo {
-                    id: id.to_string(),
-                    name: name.to_string(),
-                    description: desc.to_string(),
-                    path_display: "Not found or not configured".to_string(),
+                    id: cat.id.to_string(),
+                    name: cat.name.to_string(),
+                    description: cat.description.to_string(),
+                    path_display: "Not found on this system".to_string(),
                     size_bytes: 0,
                     file_count: 0,
                     is_available: false,
                 });
+                continue;
             }
+
+            let mut total_size = 0u64;
+            let mut total_count = 0usize;
+            for p in &cat.paths {
+                let (s, c) = Self::calculate_dir_stats(p, cat.is_thumb_filter);
+                total_size += s;
+                total_count += c;
+            }
+
+            let path_display = if cat.paths.len() == 1 {
+                cat.paths[0].to_string_lossy().to_string()
+            } else {
+                format!(
+                    "{} (+{} more)",
+                    cat.paths[0].to_string_lossy(),
+                    cat.paths.len() - 1
+                )
+            };
+
+            results.push(JunkCategoryInfo {
+                id: cat.id.to_string(),
+                name: cat.name.to_string(),
+                description: cat.description.to_string(),
+                path_display,
+                size_bytes: total_size,
+                file_count: total_count,
+                is_available: true,
+            });
         }
 
         results
@@ -218,17 +348,16 @@ impl CleanerManager {
                                 deleted_files += 1;
                             }
                             Err(_) => {
-                                // Locked by active running process, safely skip
                                 errors += 1;
                             }
                         }
                     } else if meta.is_dir() {
-                        let (sub_freed, sub_del, sub_err) = Self::clean_directory_contents(&p, false);
+                        let (sub_freed, sub_del, sub_err) =
+                            Self::clean_directory_contents(&p, false);
                         freed_bytes += sub_freed;
                         deleted_files += sub_del;
                         errors += sub_err;
 
-                        // Try to remove empty directory
                         let _ = fs::remove_dir(&p);
                     }
                 }
@@ -238,33 +367,57 @@ impl CleanerManager {
         (freed_bytes, deleted_files, errors)
     }
 
-    /// Clean selected or all junk categories
-    pub fn clean_all_junk() -> CleanResult {
-        let targets = Self::get_target_directories();
+    /// Clean either specific category IDs or all categories if `ids` is None.
+    pub fn clean_categories(ids: Option<&[String]>) -> CleanResult {
+        let targets = Self::get_target_categories();
         let mut total_freed = 0u64;
         let mut total_files = 0usize;
         let mut total_errors = 0usize;
         let mut cleaned_names = Vec::new();
 
-        println!("{}", "==> [Junk Cleaner] Beginning deep system cleaning...".cyan());
+        println!(
+            "{}",
+            "==> [Junk Cleaner] Beginning targeted system cleaning...".cyan()
+        );
 
-        for (id, name, _, path_opt) in targets {
-            if let Some(path) = path_opt {
-                let is_thumb = id == "thumb_cache";
-                println!("    [-] Cleaning {}...", name);
-                let (freed, files, errs) = Self::clean_directory_contents(&path, is_thumb);
+        for cat in targets {
+            if let Some(filter_ids) = ids {
+                if !filter_ids.iter().any(|id| id == cat.id) {
+                    continue;
+                }
+            }
+
+            if cat.is_recycle_bin {
+                let (bin_bytes, bin_count) = Self::query_recycle_bin_stats();
+                println!("    [-] Emptying Windows Recycle Bin...");
+                let _ = silent_cmd("powershell")
+                    .args([
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-Command",
+                        "Clear-RecycleBin -Force -ErrorAction SilentlyContinue",
+                    ])
+                    .output();
+                total_freed += bin_bytes;
+                total_files += bin_count;
+                cleaned_names.push(cat.name.to_string());
+                continue;
+            }
+
+            if cat.paths.is_empty() {
+                continue;
+            }
+
+            println!("    [-] Cleaning {}...", cat.name);
+            for path in &cat.paths {
+                let (freed, files, errs) =
+                    Self::clean_directory_contents(path, cat.is_thumb_filter);
                 total_freed += freed;
                 total_files += files;
                 total_errors += errs;
-                cleaned_names.push(name.to_string());
             }
+            cleaned_names.push(cat.name.to_string());
         }
-
-        // Empty Windows Recycle Bin
-        println!("    [-] Emptying Windows Recycle Bin...");
-        let _ = Command::new("powershell")
-            .args(["-NoProfile", "-Command", "Clear-RecycleBin -Force -ErrorAction SilentlyContinue"])
-            .output();
 
         CleanResult {
             total_freed_bytes: total_freed,
@@ -274,31 +427,58 @@ impl CleanerManager {
         }
     }
 
-    /// Flush DNS and trim working set memory to eliminate instant microstutters
+    /// Clean all junk categories
+    pub fn clean_all_junk() -> CleanResult {
+        Self::clean_categories(None)
+    }
+
+    /// Flush DNS and trim working set memory across running processes via Win32 EmptyWorkingSet
     pub fn boost_memory_and_network() -> MemoryBoostResult {
-        // 1. Flush DNS cache
-        let dns_res = Command::new("ipconfig").args(["/flushdns"]).output();
+        let mut sys = System::new_with_specifics(
+            RefreshKind::new().with_memory(MemoryRefreshKind::everything()),
+        );
+        sys.refresh_memory();
+        let avail_before = sys.available_memory();
+
+        // 1. Flush DNS cache silently
+        let dns_res = silent_cmd("ipconfig").args(["/flushdns"]).output();
         let dns_ok = dns_res.map(|o| o.status.success()).unwrap_or(false);
 
-        // 2. Clear process working set caches & Garbage Collect via PowerShell / Win32
-        let ps_script = r#"
-        [System.GC]::Collect()
-        [System.GC]::WaitForPendingFinalizers()
-        Get-Process | Where-Object { $_.WorkingSet64 -gt 50MB } | ForEach-Object {
-            try {
-                $handle = [System.Diagnostics.Process]::GetProcessById($_.Id).Handle
-                # EmptyWorkingSet call
-            } catch {}
+        // 2. Trim working sets for running processes using Win32 EmptyWorkingSet
+        #[cfg(windows)]
+        {
+            const PROCESS_QUERY_INFORMATION: u32 = 0x0400;
+            const PROCESS_SET_QUOTA: u32 = 0x0100;
+
+            sys.refresh_processes();
+            for pid in sys.processes().keys() {
+                let raw_pid = pid.as_u32();
+                if raw_pid <= 4 {
+                    continue;
+                }
+                unsafe {
+                    let handle =
+                        OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA, 0, raw_pid);
+                    if handle != 0 {
+                        let _ = EmptyWorkingSet(handle);
+                        let _ = CloseHandle(handle);
+                    }
+                }
+            }
         }
-        "#;
-        let _ = Command::new("powershell")
-            .args(["-NoProfile", "-Command", ps_script])
-            .output();
+
+        sys.refresh_memory();
+        let avail_after = sys.available_memory();
+        let freed_bytes = avail_after.saturating_sub(avail_before);
+        let freed_mb = freed_bytes / (1024 * 1024);
 
         MemoryBoostResult {
             dns_flushed: dns_ok,
-            memory_freed_mb: 250, // Typical instant working set reduction
-            message: "DNS Resolver Cache flushed and process working sets trimmed successfully.".to_string(),
+            memory_freed_mb: freed_mb,
+            message: format!(
+                "DNS cache flushed & process working sets trimmed ({} MB RAM reclaimed).",
+                freed_mb
+            ),
         }
     }
 }

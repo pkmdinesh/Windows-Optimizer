@@ -5,6 +5,7 @@ mod hardware;
 mod modules;
 mod safety;
 mod ui;
+mod utils;
 
 use clap::Parser;
 use engine::OptimizationOrchestrator;

@@ -1,7 +1,7 @@
 use crate::engine::tweak::*;
 use crate::safety::rollback::{OptimizationBackup, RollbackManager};
+use crate::utils::silent_cmd;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
 use winreg::RegKey;
 
@@ -64,7 +64,7 @@ pub fn get_startup_tweaks() -> Vec<Tweak> {
             risk_level: RiskLevel::Safe,
             is_applicable: |_| true,
             check_status: || {
-                let out = Command::new("schtasks")
+                let out = silent_cmd("schtasks")
                     .args(["/query", "/tn", "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticDataCollector"])
                     .output();
                 if let Ok(o) = out {
@@ -80,7 +80,7 @@ pub fn get_startup_tweaks() -> Vec<Tweak> {
                 ];
 
                 for task in tasks {
-                    let _ = Command::new("schtasks")
+                    let _ = silent_cmd("schtasks")
                         .args(["/change", "/tn", task, "/disable"])
                         .output();
                 }
@@ -93,7 +93,7 @@ pub fn get_startup_tweaks() -> Vec<Tweak> {
                 ];
 
                 for task in tasks {
-                    let _ = Command::new("schtasks")
+                    let _ = silent_cmd("schtasks")
                         .args(["/change", "/tn", task, "/enable"])
                         .output();
                 }

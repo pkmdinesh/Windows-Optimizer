@@ -1,7 +1,7 @@
 use crate::engine::tweak::*;
 use crate::hardware::models::{ChassisType, PowerState};
 use crate::safety::rollback::{OptimizationBackup, RollbackManager};
-use std::process::Command;
+use crate::utils::silent_cmd;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
 use winreg::RegKey;
 
@@ -15,7 +15,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
             risk_level: RiskLevel::Safe,
             is_applicable: |p| p.has_fast_storage(),
             check_status: || {
-                let out = Command::new("fsutil")
+                let out = silent_cmd("fsutil")
                     .args(["behavior", "query", "DisableDeleteNotify"])
                     .output();
                 if let Ok(o) = out {
@@ -25,7 +25,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
                 false
             },
             apply: |_rb, _session_id| {
-                let _ = Command::new("fsutil")
+                let _ = silent_cmd("fsutil")
                     .args(["behavior", "set", "DisableDeleteNotify", "0"])
                     .output();
                 Ok(())
@@ -40,7 +40,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
             risk_level: RiskLevel::Safe,
             is_applicable: |p| p.has_fast_storage(),
             check_status: || {
-                let out = Command::new("powershell")
+                let out = silent_cmd("powershell")
                     .args(["-NoProfile", "-Command", "(Get-Service -Name 'SysMain' -ErrorAction SilentlyContinue).StartType"])
                     .output();
                 if let Ok(o) = out {
@@ -53,7 +53,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
                 let svc_snap = RollbackManager::snapshot_service("SysMain");
 
                 // Set SysMain to manual on SSDs
-                let _ = Command::new("sc.exe").args(["config", "SysMain", "start=demand"]).output();
+                let _ = silent_cmd("sc.exe").args(["config", "SysMain", "start=demand"]).output();
 
                 rb.save_backup(&OptimizationBackup {
                     session_id: session_id.to_string(),
@@ -389,7 +389,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
             risk_level: RiskLevel::Safe,
             is_applicable: |_| true,
             check_status: || {
-                let out = Command::new("fsutil")
+                let out = silent_cmd("fsutil")
                     .args(["behavior", "query", "disablelastaccess"])
                     .output();
                 if let Ok(o) = out {
@@ -399,13 +399,13 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
                 false
             },
             apply: |_rb, _session_id| {
-                let _ = Command::new("fsutil")
+                let _ = silent_cmd("fsutil")
                     .args(["behavior", "set", "disablelastaccess", "1"])
                     .output();
                 Ok(())
             },
             revert: |_rb| {
-                let _ = Command::new("fsutil")
+                let _ = silent_cmd("fsutil")
                     .args(["behavior", "set", "disablelastaccess", "0"])
                     .output();
                 Ok(())

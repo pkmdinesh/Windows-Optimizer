@@ -1,6 +1,6 @@
+use crate::utils::silent_cmd;
 use colored::*;
 use serde::{Deserialize, Serialize};
-use std::process::Command;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BloatwareApp {
@@ -51,7 +51,7 @@ impl DebloatManager {
         Get-AppxPackage | Select-Object -Property Name, PackageFullName | ConvertTo-Json
         "#;
 
-        let output = Command::new("powershell")
+        let output = silent_cmd("powershell")
             .args(["-NoProfile", "-Command", script])
             .output();
 
@@ -93,7 +93,7 @@ impl DebloatManager {
             pattern, pattern
         );
 
-        let output = Command::new("powershell")
+        let output = silent_cmd("powershell")
             .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &script])
             .output()
             .map_err(|e| e.to_string())?;

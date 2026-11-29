@@ -1,5 +1,5 @@
 use crate::hardware::models::*;
-use std::process::Command;
+use crate::utils::silent_cmd;
 use sysinfo::{CpuRefreshKind, Disks, MemoryRefreshKind, RefreshKind, System};
 use winreg::enums::HKEY_LOCAL_MACHINE;
 use winreg::RegKey;
@@ -153,7 +153,7 @@ impl HardwareProfiler {
 
     fn check_trim_status() -> bool {
         // Query TRIM using fsutil
-        let output = Command::new("fsutil")
+        let output = silent_cmd("fsutil")
             .args(["behavior", "query", "DisableDeleteNotify"])
             .output();
 
@@ -178,7 +178,7 @@ impl HardwareProfiler {
         }
         "#;
 
-        let output = Command::new("powershell")
+        let output = silent_cmd("powershell")
             .args(["-NoProfile", "-NonInteractive", "-Command", script])
             .output();
 

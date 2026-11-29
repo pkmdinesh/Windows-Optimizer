@@ -1,9 +1,9 @@
+use crate::utils::silent_cmd;
 use colored::*;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::process::Command;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 use winreg::RegKey;
 
@@ -97,7 +97,7 @@ impl RollbackManager {
     /// Snapshot a Windows service's current start type
     pub fn snapshot_service(service_name: &str) -> ServiceSnapshot {
         let cmd = format!("(Get-Service -Name '{}' -ErrorAction SilentlyContinue).StartType", service_name);
-        let output = Command::new("powershell")
+        let output = silent_cmd("powershell")
             .args(["-NoProfile", "-Command", &cmd])
             .output();
 
@@ -190,7 +190,7 @@ impl RollbackManager {
                 _ => "demand", // Manual
             };
 
-            let _ = Command::new("sc.exe")
+            let _ = silent_cmd("sc.exe")
                 .args(["config", &svc.service_name, &format!("start={}", start_mode)])
                 .output();
 

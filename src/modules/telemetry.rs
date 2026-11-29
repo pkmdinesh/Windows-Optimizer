@@ -1,6 +1,6 @@
 use crate::engine::tweak::*;
 use crate::safety::rollback::{OptimizationBackup, RollbackManager};
-use std::process::Command;
+use crate::utils::silent_cmd;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
 use winreg::RegKey;
 
@@ -58,7 +58,7 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
             risk_level: RiskLevel::Safe,
             is_applicable: |_| true,
             check_status: || {
-                let out = Command::new("powershell")
+                let out = silent_cmd("powershell")
                     .args(["-NoProfile", "-Command", "(Get-Service -Name 'DiagTrack' -ErrorAction SilentlyContinue).StartType"])
                     .output();
                 if let Ok(o) = out {
@@ -72,12 +72,12 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
                 let svc_snap2 = RollbackManager::snapshot_service("dmwappushservice");
 
                 // Stop and disable DiagTrack
-                let _ = Command::new("sc.exe").args(["stop", "DiagTrack"]).output();
-                let _ = Command::new("sc.exe").args(["config", "DiagTrack", "start=disabled"]).output();
+                let _ = silent_cmd("sc.exe").args(["stop", "DiagTrack"]).output();
+                let _ = silent_cmd("sc.exe").args(["config", "DiagTrack", "start=disabled"]).output();
 
                 // Stop and disable dmwappushservice
-                let _ = Command::new("sc.exe").args(["stop", "dmwappushservice"]).output();
-                let _ = Command::new("sc.exe").args(["config", "dmwappushservice", "start=disabled"]).output();
+                let _ = silent_cmd("sc.exe").args(["stop", "dmwappushservice"]).output();
+                let _ = silent_cmd("sc.exe").args(["config", "dmwappushservice", "start=disabled"]).output();
 
                 rb.save_backup(&OptimizationBackup {
                     session_id: session_id.to_string(),
@@ -147,7 +147,7 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
             risk_level: RiskLevel::Safe,
             is_applicable: |_| true,
             check_status: || {
-                let out = Command::new("schtasks")
+                let out = silent_cmd("schtasks")
                     .args(["/query", "/tn", "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator"])
                     .output();
                 if let Ok(o) = out {
@@ -166,7 +166,7 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
                 ];
 
                 for task in tasks {
-                    let _ = Command::new("schtasks")
+                    let _ = silent_cmd("schtasks")
                         .args(["/change", "/tn", task, "/disable"])
                         .output();
                 }
@@ -182,7 +182,7 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
                 ];
 
                 for task in tasks {
-                    let _ = Command::new("schtasks")
+                    let _ = silent_cmd("schtasks")
                         .args(["/change", "/tn", task, "/enable"])
                         .output();
                 }

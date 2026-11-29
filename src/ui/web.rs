@@ -1,18 +1,42 @@
 use crate::engine::OptimizationOrchestrator;
 use crate::hardware::models::HardwareProfile;
 use crate::modules::{CleanerManager, DebloatManager, StartupManager};
+use crate::utils::is_elevated;
+use serde::Deserialize;
 use std::io::Cursor;
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 
+#[derive(Deserialize)]
+struct CleanRequest {
+    ids: Option<Vec<String>>,
+}
+
 pub fn launch_gui_window(profile: HardwareProfile) {
-    let addr = "127.0.0.1:8765";
-    let target_url = format!("http://{}", addr);
+    let server = match Server::http("127.0.0.1:0") {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("Failed to bind local GUI server: {}", e);
+            return;
+        }
+    };
+
+    let port = server
+        .server_addr()
+        .to_ip()
+        .map(|a| a.port())
+        .unwrap_or(8765);
+    let target_url = format!("http://127.0.0.1:{}", port);
 
     // Launch standalone application window via Chrome or Edge or default browser
-    let chrome_path = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+    let chrome_paths = [
+        "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+        "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    ];
     let edge_paths = [
         "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
         "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -20,74 +44,87 @@ pub fn launch_gui_window(profile: HardwareProfile) {
 
     let mut launched = false;
 
-    if Path::new(chrome_path).exists() {
-        if Command::new(chrome_path)
-            .args([
-                &format!("--app={}", target_url),
-                "--window-size=1200,850",
-                "--disable-features=Translate",
-            ])
-            .spawn()
-            .is_ok()
+    for chrome in chrome_paths {
+        if Path::new(chrome).exists()
+            && Command::new(chrome)
+                .args([
+                    &format!("--app={}", target_url),
+                    "--window-size=1240,860",
+                    "--disable-features=Translate",
+                ])
+                .spawn()
+                .is_ok()
         {
             launched = true;
+            break;
         }
     }
 
     if !launched {
         for edge in edge_paths {
-            if Path::new(edge).exists() {
-                if Command::new(edge)
+            if Path::new(edge).exists()
+                && Command::new(edge)
                     .args([
                         &format!("--app={}", target_url),
-                        "--window-size=1200,850",
+                        "--window-size=1240,860",
                     ])
                     .spawn()
                     .is_ok()
-                {
-                    launched = true;
-                    break;
-                }
+            {
+                launched = true;
+                break;
             }
         }
     }
 
     if !launched {
-        let _ = Command::new("cmd").args(["/c", "start", &target_url]).spawn();
+        let _ = Command::new("cmd")
+            .args(["/c", "start", &target_url])
+            .spawn();
     }
 
-    // Run the server on the current thread
-    start_web_server(profile);
+    run_server_loop(server, profile);
 }
 
-pub fn start_web_server(profile: HardwareProfile) {
+fn run_server_loop(server: Server, profile: HardwareProfile) {
     let orchestrator = Arc::new(OptimizationOrchestrator::new(profile.clone()));
-    let addr = "127.0.0.1:8765";
-    let server = match Server::http(addr) {
-        Ok(s) => s,
-        Err(e) => {
-            eprintln!("Failed to bind web server to {}: {}", addr, e);
-            return;
-        }
-    };
-
-    println!("Local GUI server running at http://{}", addr);
-
     let html_content = include_str!("../assets/dashboard.html");
+    let is_admin = is_elevated();
+    let pending_exit = Arc::new(AtomicBool::new(false));
 
-    for request in server.incoming_requests() {
+    for mut request in server.incoming_requests() {
         let url = request.url().to_string();
         let method = request.method().clone();
 
-        let json_header = Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap();
-        let html_header = Header::from_bytes(&b"Content-Type"[..], &b"text/html; charset=utf-8"[..]).unwrap();
+        let json_header =
+            Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap();
+        let html_header =
+            Header::from_bytes(&b"Content-Type"[..], &b"text/html; charset=utf-8"[..]).unwrap();
 
         if (url == "/" || url.starts_with("/?")) && method == Method::Get {
+            pending_exit.store(false, Ordering::SeqCst);
             let response = Response::new(
                 StatusCode(200),
                 vec![html_header],
                 Cursor::new(html_content),
                 Some(html_content.len()),
+                None,
+            );
+            let _ = request.respond(response);
+            continue;
+        }
+
+        if url == "/api/meta" && method == Method::Get {
+            let json = serde_json::json!({
+                "is_admin": is_admin,
+                "version": env!("CARGO_PKG_VERSION"),
+            })
+            .to_string();
+            let response = Response::new(
+                StatusCode(200),
+                vec![json_header],
+                Cursor::new(json.clone()),
+                Some(json.len()),
                 None,
             );
             let _ = request.respond(response);
@@ -121,26 +158,14 @@ pub fn start_web_server(profile: HardwareProfile) {
             continue;
         }
 
-        if url.starts_with("/api/apply-preset") && method == Method::Post {
-            let res = orchestrator.apply_safe_preset();
-            let applied = res.unwrap_or(0);
-            let json = format!(r#"{{"status": "ok", "applied": {}}}"#, applied);
-            let response = Response::new(
-                StatusCode(200),
-                vec![json_header],
-                Cursor::new(json.clone()),
-                Some(json.len()),
-                None,
-            );
-            let _ = request.respond(response);
-            continue;
-        }
-
         if url.starts_with("/api/apply-tweak") && method == Method::Post {
             let tweak_id = url.split("id=").nth(1).unwrap_or("");
             let result = orchestrator.apply_tweak_by_id(tweak_id);
             let status_code = if result.is_ok() { 200 } else { 400 };
-            let json = format!(r#"{{"status": "{}"}}"#, if result.is_ok() { "ok" } else { "error" });
+            let json = match result {
+                Ok(_) => r#"{"status":"ok"}"#.to_string(),
+                Err(e) => serde_json::json!({"status": "error", "message": e}).to_string(),
+            };
             let response = Response::new(
                 StatusCode(status_code),
                 vec![json_header],
@@ -156,7 +181,10 @@ pub fn start_web_server(profile: HardwareProfile) {
             let tweak_id = url.split("id=").nth(1).unwrap_or("");
             let result = orchestrator.revert_tweak_by_id(tweak_id);
             let status_code = if result.is_ok() { 200 } else { 400 };
-            let json = format!(r#"{{"status": "{}"}}"#, if result.is_ok() { "ok" } else { "error" });
+            let json = match result {
+                Ok(_) => r#"{"status":"ok"}"#.to_string(),
+                Err(e) => serde_json::json!({"status": "error", "message": e}).to_string(),
+            };
             let response = Response::new(
                 StatusCode(status_code),
                 vec![json_header],
@@ -171,6 +199,20 @@ pub fn start_web_server(profile: HardwareProfile) {
         if url.starts_with("/api/rollback-all") && method == Method::Post {
             let count = orchestrator.rollback_all().unwrap_or(0);
             let json = format!(r#"{{"status": "ok", "count": {}}}"#, count);
+            let response = Response::new(
+                StatusCode(200),
+                vec![json_header],
+                Cursor::new(json.clone()),
+                Some(json.len()),
+                None,
+            );
+            let _ = request.respond(response);
+            continue;
+        }
+
+        if url == "/api/history" && method == Method::Get {
+            let backups = orchestrator.rollback.list_backups();
+            let json = serde_json::to_string(&backups).unwrap_or_else(|_| "[]".into());
             let response = Response::new(
                 StatusCode(200),
                 vec![json_header],
@@ -224,7 +266,6 @@ pub fn start_web_server(profile: HardwareProfile) {
             continue;
         }
 
-        // --- NEW JUNK CLEANER & RAM BOOST APIS ---
         if url == "/api/junk-scan" && method == Method::Get {
             let junk = CleanerManager::scan_junk();
             let json = serde_json::to_string(&junk).unwrap_or_else(|_| "[]".into());
@@ -240,7 +281,25 @@ pub fn start_web_server(profile: HardwareProfile) {
         }
 
         if url.starts_with("/api/junk-clean") && method == Method::Post {
-            let res = CleanerManager::clean_all_junk();
+            let mut body = String::new();
+            let _ = request.as_reader().read_to_string(&mut body);
+
+            let filter_ids: Option<Vec<String>> = if let Some(single_id) = url.split("id=").nth(1)
+            {
+                if !single_id.is_empty() {
+                    Some(vec![single_id.to_string()])
+                } else {
+                    None
+                }
+            } else if !body.trim().is_empty() {
+                serde_json::from_str::<CleanRequest>(&body)
+                    .ok()
+                    .and_then(|r| r.ids)
+            } else {
+                None
+            };
+
+            let res = CleanerManager::clean_categories(filter_ids.as_deref());
             let json = serde_json::to_string(&res).unwrap_or_else(|_| "{}".into());
             let response = Response::new(
                 StatusCode(200),
@@ -253,21 +312,19 @@ pub fn start_web_server(profile: HardwareProfile) {
             continue;
         }
 
-        if url.starts_with("/api/boost-memory") && method == Method::Post {
-            let res = CleanerManager::boost_memory_and_network();
-            let json = serde_json::to_string(&res).unwrap_or_else(|_| "{}".into());
-            let response = Response::new(
-                StatusCode(200),
-                vec![json_header],
-                Cursor::new(json.clone()),
-                Some(json.len()),
-                None,
-            );
-            let _ = request.respond(response);
+        if url == "/api/shutdown" && method == Method::Post {
+            pending_exit.store(true, Ordering::SeqCst);
+            let exit_flag = Arc::clone(&pending_exit);
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(1200));
+                if exit_flag.load(Ordering::SeqCst) {
+                    std::process::exit(0);
+                }
+            });
+            let _ = request.respond(Response::empty(StatusCode(204)));
             continue;
         }
 
-        // Default 404
         let _ = request.respond(Response::empty(StatusCode(404)));
     }
 }

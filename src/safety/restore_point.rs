@@ -1,5 +1,5 @@
+use crate::utils::silent_cmd;
 use colored::*;
-use std::process::Command;
 
 pub struct RestorePointManager;
 
@@ -24,7 +24,7 @@ impl RestorePointManager {
             description
         );
 
-        let output = Command::new("powershell")
+        let output = silent_cmd("powershell")
             .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &script])
             .output();
 
