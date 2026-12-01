@@ -9,7 +9,6 @@
             --bg-base: #0b0e14;
             --bg-sidebar: #10141d;
             --bg-surface: rgba(24, 29, 41, 0.78);
-            --bg-surface-solid: #181d29;
             --bg-hover: rgba(255, 255, 255, 0.05);
             --border-subtle: rgba(255, 255, 255, 0.08);
             --border-strong: rgba(255, 255, 255, 0.14);
@@ -48,9 +47,8 @@
             user-select: none;
         }
 
-        /* Sidebar */
         .sidebar {
-            width: 256px;
+            width: 262px;
             background: var(--bg-sidebar);
             border-right: 1px solid var(--border-subtle);
             display: flex;
@@ -80,23 +78,10 @@
             flex-shrink: 0;
         }
 
-        .brand-text h1 {
-            font-size: 16px;
-            font-weight: 700;
-            letter-spacing: -0.2px;
-        }
+        .brand-text h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+        .brand-text span { font-size: 11px; color: var(--text-secondary); }
 
-        .brand-text span {
-            font-size: 11px;
-            color: var(--text-secondary);
-        }
-
-        .nav-list {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            flex: 1;
-        }
+        .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 
         .nav-item {
             display: flex;
@@ -114,29 +99,15 @@
             transition: all 0.16s ease;
         }
 
-        .nav-item svg {
-            width: 18px;
-            height: 18px;
-            opacity: 0.78;
-            flex-shrink: 0;
-        }
-
-        .nav-item:hover {
-            background: var(--bg-hover);
-            color: var(--text-primary);
-        }
-
+        .nav-item svg { width: 18px; height: 18px; opacity: 0.78; flex-shrink: 0; }
+        .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
         .nav-item.active {
             background: rgba(59, 130, 246, 0.14);
             border-color: rgba(59, 130, 246, 0.3);
             color: #ffffff;
             font-weight: 600;
         }
-
-        .nav-item.active svg {
-            color: var(--cyan);
-            opacity: 1;
-        }
+        .nav-item.active svg { color: var(--cyan); opacity: 1; }
 
         .sidebar-footer {
             border-top: 1px solid var(--border-subtle);
@@ -150,8 +121,9 @@
         .privilege-pill {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 8px;
-            padding: 8px 12px;
+            padding: 9px 12px;
             border-radius: var(--radius-sm);
             font-size: 12px;
             font-weight: 500;
@@ -159,22 +131,25 @@
             border: 1px solid var(--border-subtle);
         }
 
-        .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
+        .privilege-left { display: flex; align-items: center; gap: 8px; }
+
+        .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
         .dot-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
         .dot-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
 
-        /* Main Area */
-        .main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
+        .elevate-link {
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+            cursor: pointer;
         }
+        .elevate-link:hover { background: rgba(245, 158, 11, 0.28); }
+
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 
         .topbar {
             padding: 20px 28px 16px 28px;
@@ -186,33 +161,31 @@
             backdrop-filter: blur(12px);
         }
 
-        .topbar-title h2 {
-            font-size: 20px;
-            font-weight: 600;
-            letter-spacing: -0.3px;
-        }
+        .topbar-title h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+        .topbar-title p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
 
-        .topbar-title p {
-            font-size: 13px;
+        .live-metrics {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            font-size: 12px;
             color: var(--text-secondary);
-            margin-top: 2px;
         }
+        .metric-chip {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 12px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .metric-chip strong { color: var(--text-primary); font-family: Consolas, monospace; }
 
-        .content-scroll {
-            flex: 1;
-            overflow-y: auto;
-            padding: 22px 28px 32px 28px;
-        }
+        .content-scroll { flex: 1; overflow-y: auto; padding: 22px 28px 32px 28px; }
+        .content-scroll::-webkit-scrollbar { width: 8px; }
+        .content-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 4px; }
 
-        .content-scroll::-webkit-scrollbar {
-            width: 8px;
-        }
-        .content-scroll::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.12);
-            border-radius: 4px;
-        }
-
-        /* Hardware Strip */
         .hw-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -228,53 +201,15 @@
             backdrop-filter: blur(10px);
             transition: border-color 0.2s;
         }
+        .hw-card:hover { border-color: var(--border-strong); }
+        .hw-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+        .hw-val { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hw-sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .hw-card:hover {
-            border-color: var(--border-strong);
-        }
+        .view-pane { display: none; animation: fadeIn 0.18s ease; }
+        .view-pane.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-        .hw-label {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: var(--text-muted);
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-        .hw-val {
-            font-size: 14.5px;
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .hw-sub {
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-top: 4px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        /* Views */
-        .view-pane {
-            display: none;
-            animation: fadeIn 0.18s ease;
-        }
-
-        .view-pane.active {
-            display: block;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Buttons */
         .btn {
             display: inline-flex;
             align-items: center;
@@ -290,53 +225,18 @@
             color: var(--text-primary);
             transition: all 0.15s ease;
         }
+        .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.22); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        .btn:hover:not(:disabled) {
-            background: rgba(255, 255, 255, 0.09);
-            border-color: rgba(255, 255, 255, 0.22);
-        }
+        .btn-primary { background: linear-gradient(135deg, #2563eb, #0284c7); border-color: rgba(255, 255, 255, 0.12); color: #ffffff; }
+        .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #3b82f6, #0ea5e9); box-shadow: 0 4px 14px var(--accent-glow); }
 
-        .btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
+        .btn-clean { background: rgba(34, 211, 238, 0.12); border-color: rgba(34, 211, 238, 0.35); color: var(--cyan); padding: 6px 12px; font-size: 12.5px; }
+        .btn-clean:hover:not(:disabled) { background: rgba(34, 211, 238, 0.22); border-color: var(--cyan); }
 
-        .btn-primary {
-            background: linear-gradient(135deg, #2563eb, #0284c7);
-            border-color: rgba(255, 255, 255, 0.12);
-            color: #ffffff;
-        }
+        .btn-danger { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; padding: 6px 12px; font-size: 12.5px; }
+        .btn-danger:hover:not(:disabled) { background: var(--red); color: #fff; }
 
-        .btn-primary:hover:not(:disabled) {
-            background: linear-gradient(135deg, #3b82f6, #0ea5e9);
-            box-shadow: 0 4px 14px var(--accent-glow);
-        }
-
-        .btn-clean {
-            background: rgba(34, 211, 238, 0.12);
-            border-color: rgba(34, 211, 238, 0.35);
-            color: var(--cyan);
-            padding: 6px 12px;
-            font-size: 12.5px;
-        }
-
-        .btn-clean:hover:not(:disabled) {
-            background: rgba(34, 211, 238, 0.22);
-            border-color: var(--cyan);
-        }
-
-        .btn-danger {
-            background: var(--red-bg);
-            border-color: rgba(239, 68, 68, 0.35);
-            color: #fca5a5;
-        }
-
-        .btn-danger:hover:not(:disabled) {
-            background: var(--red);
-            color: #fff;
-        }
-
-        /* Cleaner Hero */
         .cleaner-banner {
             background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(59, 130, 246, 0.07));
             border: 1px solid rgba(34, 211, 238, 0.25);
@@ -348,130 +248,43 @@
             align-items: center;
             gap: 16px;
         }
+        .cleaner-banner h3 { font-size: 24px; font-weight: 700; color: var(--cyan); }
+        .cleaner-banner p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+        .banner-actions { display: flex; gap: 10px; flex-shrink: 0; }
 
-        .cleaner-banner h3 {
-            font-size: 24px;
-            font-weight: 700;
-            color: var(--cyan);
-        }
+        .panel { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
 
-        .cleaner-banner p {
-            font-size: 13px;
-            color: var(--text-secondary);
-            margin-top: 4px;
-        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+        th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); background: rgba(255, 255, 255, 0.02); }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
 
-        .banner-actions {
-            display: flex;
-            gap: 10px;
-            flex-shrink: 0;
-        }
+        .item-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .item-desc { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+        .item-path { font-size: 11px; font-family: Consolas, "Cascadia Code", monospace; color: #60a5fa; margin-top: 4px; opacity: 0.9; }
 
-        /* Cards / Table List */
-        .panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-lg);
-            overflow: hidden;
-        }
+        .size-pill { font-family: Consolas, monospace; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(34, 211, 238, 0.1); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.2); display: inline-block; }
+        .size-zero { background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border-color: var(--border-subtle); }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            padding: 13px 16px;
-            text-align: left;
-            border-bottom: 1px solid var(--border-subtle);
-            vertical-align: middle;
-        }
-
-        th {
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: var(--text-muted);
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        tr:last-child td {
-            border-bottom: none;
-        }
-
-        tbody tr:hover {
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .item-title {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .item-desc {
-            font-size: 12.5px;
-            color: var(--text-secondary);
-            margin-top: 2px;
-        }
-
-        .item-path {
-            font-size: 11px;
-            font-family: Consolas, "Cascadia Code", monospace;
-            color: #60a5fa;
-            margin-top: 4px;
-            opacity: 0.9;
-        }
-
-        .size-pill {
-            font-family: Consolas, monospace;
-            font-size: 12.5px;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(34, 211, 238, 0.1);
-            color: var(--cyan);
-            border: 1px solid rgba(34, 211, 238, 0.2);
-            display: inline-block;
-        }
-
-        .size-zero {
-            background: rgba(255, 255, 255, 0.04);
-            color: var(--text-muted);
-            border-color: var(--border-subtle);
-        }
-
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            font-size: 11px;
-            font-weight: 600;
-            padding: 3px 9px;
-            border-radius: 999px;
-        }
-
+        .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
         .badge-green { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
         .badge-muted { background: rgba(148, 163, 184, 0.12); color: var(--text-secondary); border: 1px solid rgba(148, 163, 184, 0.2); }
         .badge-amber { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
         .badge-red { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
 
-        /* Checkbox */
-        input[type="checkbox"] {
-            width: 16px;
-            height: 16px;
-            accent-color: var(--cyan);
-            cursor: pointer;
-        }
+        input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--cyan); cursor: pointer; }
 
-        /* Filter pills */
-        .filter-bar {
+        .toolbar {
             display: flex;
-            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
             margin-bottom: 16px;
             flex-wrap: wrap;
         }
 
+        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; }
         .filter-pill {
             padding: 6px 14px;
             border-radius: 999px;
@@ -483,56 +296,30 @@
             cursor: pointer;
             transition: all 0.15s;
         }
+        .filter-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
+        .filter-pill.active { background: rgba(59, 130, 246, 0.18); border-color: var(--accent); color: #ffffff; }
 
-        .filter-pill:hover {
+        .search-input {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             color: var(--text-primary);
-            border-color: var(--border-strong);
-        }
-
-        .filter-pill.active {
-            background: rgba(59, 130, 246, 0.18);
-            border-color: var(--accent);
-            color: #ffffff;
-        }
-
-        /* Toggle Switch */
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 42px;
-            height: 23px;
-        }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            inset: 0;
-            background-color: rgba(255, 255, 255, 0.12);
-            transition: .2s;
+            padding: 7px 13px;
             border-radius: 999px;
-            border: 1px solid var(--border-strong);
+            font-size: 13px;
+            width: 240px;
+            outline: none;
+            transition: border-color 0.15s;
         }
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 17px;
-            width: 17px;
-            left: 2px;
-            bottom: 2px;
-            background-color: #e2e8f0;
-            transition: .2s;
-            border-radius: 50%;
-        }
-        input:checked + .slider {
-            background-color: var(--green);
-            border-color: var(--green);
-        }
-        input:checked + .slider:before {
-            transform: translateX(19px);
-            background-color: #ffffff;
-        }
+        .search-input:focus { border-color: var(--accent); }
+        .search-input::placeholder { color: var(--text-muted); }
 
-        /* Toast */
+        .switch { position: relative; display: inline-block; width: 42px; height: 23px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background-color: rgba(255, 255, 255, 0.12); transition: .2s; border-radius: 999px; border: 1px solid var(--border-strong); }
+        .slider:before { position: absolute; content: ""; height: 17px; width: 17px; left: 2px; bottom: 2px; background-color: #e2e8f0; transition: .2s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--green); border-color: var(--green); }
+        input:checked + .slider:before { transform: translateX(19px); background-color: #ffffff; }
+
         .toast {
             position: fixed;
             bottom: 24px;
@@ -553,7 +340,6 @@
     </style>
 </head>
 <body>
-    <!-- Sidebar -->
     <aside class="sidebar">
         <div class="brand">
             <div class="brand-icon">
@@ -592,23 +378,28 @@
 
         <div class="sidebar-footer">
             <div class="privilege-pill" id="admin-pill">
-                <span class="dot dot-amber" id="admin-dot"></span>
-                <span id="admin-text">Checking permissions...</span>
+                <div class="privilege-left">
+                    <span class="dot dot-amber" id="admin-dot"></span>
+                    <span id="admin-text">Checking...</span>
+                </div>
+                <button class="elevate-link" id="elevate-btn" style="display:none;" onclick="relaunchAdmin()">Elevate</button>
             </div>
         </div>
     </aside>
 
-    <!-- Main Workspace -->
     <main class="main">
         <header class="topbar">
             <div class="topbar-title">
                 <h2 id="view-title">Junk &amp; Temp Cleaner</h2>
                 <p id="view-subtitle">Inspect and clean temporary directories, shader caches, and update leftovers individually or in batch.</p>
             </div>
+            <div class="live-metrics">
+                <div class="metric-chip">CPU <strong id="live-cpu">—%</strong></div>
+                <div class="metric-chip">RAM <strong id="live-ram">—%</strong></div>
+            </div>
         </header>
 
         <div class="content-scroll">
-            <!-- Hardware Summary Cards -->
             <div class="hw-grid">
                 <div class="hw-card">
                     <div class="hw-label">Operating System</div>
@@ -665,12 +456,15 @@
 
             <!-- View 2: System Tweaks -->
             <section class="view-pane" id="view-tweaks">
-                <div class="filter-bar" id="tweak-filters">
-                    <button class="filter-pill active" onclick="filterTweaks('All', this)">All Tweaks</button>
-                    <button class="filter-pill" onclick="filterTweaks('Ad Removal', this)">Ad Removal</button>
-                    <button class="filter-pill" onclick="filterTweaks('Privacy & Telemetry', this)">Privacy &amp; Telemetry</button>
-                    <button class="filter-pill" onclick="filterTweaks('Startup Optimization', this)">Startup</button>
-                    <button class="filter-pill" onclick="filterTweaks('Hardware Performance', this)">Performance</button>
+                <div class="toolbar">
+                    <div class="filter-bar" id="tweak-filters">
+                        <button class="filter-pill active" onclick="filterTweaks('All', this)">All Tweaks</button>
+                        <button class="filter-pill" onclick="filterTweaks('Ad Removal', this)">Ad Removal</button>
+                        <button class="filter-pill" onclick="filterTweaks('Privacy & Telemetry', this)">Privacy &amp; Telemetry</button>
+                        <button class="filter-pill" onclick="filterTweaks('Startup Optimization', this)">Startup</button>
+                        <button class="filter-pill" onclick="filterTweaks('Hardware Performance', this)">Performance</button>
+                    </div>
+                    <input type="text" class="search-input" placeholder="Search tweaks..." oninput="tweakSearch = this.value.toLowerCase(); renderTweaks();">
                 </div>
 
                 <div class="panel">
@@ -695,11 +489,11 @@
                 <div class="cleaner-banner" style="border-color: rgba(59, 130, 246, 0.25);">
                     <div>
                         <h3 style="color: var(--text-primary); font-size: 18px;">Pre-installed Bloatware Scanner</h3>
-                        <p>Safely removes sponsored UWP apps while protecting Microsoft Store, Terminal, and core runtimes.</p>
+                        <p>Safely removes sponsored UWP apps individually or in batch while protecting Microsoft Store and core runtimes.</p>
                     </div>
                     <div class="banner-actions">
                         <button class="btn" onclick="loadBloatware()">Rescan</button>
-                        <button class="btn btn-primary" onclick="purgeBloatware()">Purge Detected Apps</button>
+                        <button class="btn btn-primary" onclick="purgeBloatware()">Purge All Detected</button>
                     </div>
                 </div>
                 <div class="panel">
@@ -709,10 +503,11 @@
                                 <th>Application</th>
                                 <th>Description</th>
                                 <th style="width: 120px;">Status</th>
+                                <th style="width: 110px; text-align: right;">Action</th>
                             </tr>
                         </thead>
                         <tbody id="debloat-tbody">
-                            <tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">Scanning packages...</td></tr>
+                            <tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Scanning packages...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -720,17 +515,22 @@
 
             <!-- View 4: Startup Apps -->
             <section class="view-pane" id="view-startup">
+                <div class="toolbar">
+                    <div style="font-size: 13px; color: var(--text-secondary);">Toggle autostart programs non-destructively (synced with Windows Task Manager).</div>
+                    <button class="btn" onclick="loadStartup()">Refresh</button>
+                </div>
                 <div class="panel">
                     <table>
                         <thead>
                             <tr>
-                                <th>Application Name</th>
-                                <th style="width: 140px;">Registry Hive</th>
-                                <th>Executable Command</th>
+                                <th>Application &amp; Command</th>
+                                <th style="width: 160px;">Source</th>
+                                <th style="width: 110px;">Status</th>
+                                <th style="width: 90px; text-align: right;">Enable</th>
                             </tr>
                         </thead>
                         <tbody id="startup-tbody">
-                            <tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">Reading startup registry keys...</td></tr>
+                            <tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Reading startup entries...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -741,7 +541,7 @@
                 <div class="cleaner-banner" style="border-color: rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.05);">
                     <div>
                         <h3 style="color: #fca5a5; font-size: 18px;">Transactional State Backups</h3>
-                        <p>Every registry &amp; service change is snapshotted before applying so you can revert safely at any time.</p>
+                        <p>Every registry &amp; service change is snapshotted before applying so you can revert individually or all at once.</p>
                     </div>
                     <div class="banner-actions">
                         <button class="btn btn-danger" onclick="rollbackAll()">Rollback All Changes</button>
@@ -753,11 +553,12 @@
                             <tr>
                                 <th>Tweak / Session</th>
                                 <th style="width: 210px;">Timestamp</th>
-                                <th style="width: 150px;">Snapshots</th>
+                                <th style="width: 120px;">Snapshots</th>
+                                <th style="width: 110px; text-align: right;">Action</th>
                             </tr>
                         </thead>
                         <tbody id="history-tbody">
-                            <tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">Loading backup history...</td></tr>
+                            <tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Loading backup history...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -770,39 +571,34 @@
     <script>
         let allTweaks = [];
         let currentFilter = 'All';
+        let tweakSearch = '';
         let junkData = [];
 
         const viewMeta = {
-            cleaner: {
-                title: 'Junk & Temp Cleaner',
-                subtitle: 'Inspect and clean temporary directories, shader caches, and update leftovers individually or in batch.'
-            },
-            tweaks: {
-                title: 'Hardware-Aware System Tweaks',
-                subtitle: 'Fine-tuned privacy, ad removal, and performance settings adapted to your hardware profile.'
-            },
-            debloat: {
-                title: 'UWP App Debloater',
-                subtitle: 'Remove pre-installed promotional apps without breaking Microsoft Store dependencies.'
-            },
-            startup: {
-                title: 'Startup Programs',
-                subtitle: 'Programs registered to launch automatically at Windows logon.'
-            },
-            history: {
-                title: 'Backup & Rollback History',
-                subtitle: 'Inspect saved registry and service snapshots and restore previous system states.'
-            }
+            cleaner: { title: 'Junk & Temp Cleaner', subtitle: 'Inspect and clean temporary directories, shader caches, and update leftovers individually or in batch.' },
+            tweaks: { title: 'Hardware-Aware System Tweaks', subtitle: 'Fine-tuned privacy, ad removal, and performance settings adapted to your hardware profile.' },
+            debloat: { title: 'UWP App Debloater', subtitle: 'Remove pre-installed promotional apps without breaking Microsoft Store dependencies.' },
+            startup: { title: 'Startup Apps', subtitle: 'Enable or disable programs registered to launch automatically at Windows logon.' },
+            history: { title: 'Backup & Rollback History', subtitle: 'Inspect saved registry and service snapshots and restore previous system states.' }
         };
 
         window.addEventListener('beforeunload', () => {
             navigator.sendBeacon('/api/shutdown');
         });
 
+        function esc(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function showToast(msg, type = 'success') {
             const toast = document.getElementById('toast');
             const color = type === 'error' ? '#ef4444' : '#10b981';
-            toast.innerHTML = `<span class="dot" style="background:${color};box-shadow:0 0 8px ${color}"></span><span>${msg}</span>`;
+            toast.innerHTML = `<span class="dot" style="background:${color};box-shadow:0 0 8px ${color}"></span><span>${esc(msg)}</span>`;
             toast.style.display = 'flex';
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3500);
@@ -838,16 +634,27 @@
                 document.getElementById('app-version').innerText = `v${meta.version} • Hardware-Aware`;
                 const dot = document.getElementById('admin-dot');
                 const txt = document.getElementById('admin-text');
+                const btn = document.getElementById('elevate-btn');
                 if (meta.is_admin) {
                     dot.className = 'dot dot-green';
-                    txt.innerText = 'Administrator Mode';
+                    txt.innerText = 'Administrator';
+                    btn.style.display = 'none';
                 } else {
                     dot.className = 'dot dot-amber';
-                    txt.innerText = 'Standard User (Run as Admin for HKLM)';
+                    txt.innerText = 'Standard User';
+                    btn.style.display = 'inline-block';
                 }
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) { console.error(e); }
+        }
+
+        async function relaunchAdmin() {
+            try {
+                const res = await fetch('/api/elevate', { method: 'POST' });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    showToast(err.message || 'Elevation cancelled', 'error');
+                }
+            } catch (e) { showToast('Elevation failed', 'error'); }
         }
 
         async function loadProfile() {
@@ -866,9 +673,16 @@
                     document.getElementById('hw-storage').innerText = `${primaryDisk.storage_type} • ${primaryDisk.total_gb} GB`;
                     document.getElementById('hw-trim').innerText = `TRIM ${primaryDisk.trim_enabled ? 'Active' : 'Off'} • ${p.chassis_type} (${p.power_state})`;
                 }
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) { console.error(e); }
+        }
+
+        async function refreshLiveMetrics() {
+            try {
+                const res = await fetch('/api/metrics');
+                const m = await res.json();
+                document.getElementById('live-cpu').innerText = `${Math.round(m.cpu_usage_pct)}%`;
+                document.getElementById('live-ram').innerText = `${Math.round(m.ram_used_pct)}%`;
+            } catch (e) {}
         }
 
         async function scanJunk() {
@@ -888,18 +702,16 @@
                     const isZero = j.size_bytes === 0;
                     const row = document.createElement('tr');
                     row.innerHTML = `
+                        <td><input type="checkbox" class="junk-cb" value="${esc(j.id)}" ${j.is_available && !isZero ? 'checked' : ''} ${!j.is_available ? 'disabled' : ''}></td>
                         <td>
-                            <input type="checkbox" class="junk-cb" value="${j.id}" ${j.is_available && !isZero ? 'checked' : ''} ${!j.is_available ? 'disabled' : ''}>
-                        </td>
-                        <td>
-                            <div class="item-title">${j.name}</div>
-                            <div class="item-desc">${j.description}</div>
-                            <div class="item-path">${j.path_display}</div>
+                            <div class="item-title">${esc(j.name)}</div>
+                            <div class="item-desc">${esc(j.description)}</div>
+                            <div class="item-path">${esc(j.path_display)}</div>
                         </td>
                         <td style="font-size: 13px; color: var(--text-secondary);">${j.file_count.toLocaleString()}</td>
                         <td><span class="size-pill ${isZero ? 'size-zero' : ''}">${formatBytes(j.size_bytes)}</span></td>
                         <td style="text-align: right;">
-                            <button class="btn btn-clean" onclick="cleanSingleJunk('${j.id}', this)" ${!j.is_available || isZero ? 'disabled' : ''}>Clean</button>
+                            <button class="btn btn-clean" onclick="cleanSingleJunk('${esc(j.id)}', this)" ${!j.is_available || isZero ? 'disabled' : ''}>Clean</button>
                         </td>
                     `;
                     tbody.appendChild(row);
@@ -907,15 +719,11 @@
 
                 document.getElementById('total-junk-display').innerText = `${formatBytes(totalBytes)} Cleanable`;
                 document.getElementById('total-junk-desc').innerText = `Found ${totalFiles.toLocaleString()} temporary and cached files across ${junkData.filter(x => x.is_available).length} active locations.`;
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) { console.error(e); }
         }
 
         function toggleAllJunk(master) {
-            document.querySelectorAll('.junk-cb:not(:disabled)').forEach(cb => {
-                cb.checked = master.checked;
-            });
+            document.querySelectorAll('.junk-cb:not(:disabled)').forEach(cb => { cb.checked = master.checked; });
         }
 
         async function cleanSingleJunk(id, btn) {
@@ -950,9 +758,7 @@
                 const data = await res.json();
                 showToast(`Cleaned ${formatBytes(data.total_freed_bytes)} across ${data.files_deleted} files.`);
                 await scanJunk();
-            } catch (e) {
-                showToast('Error cleaning selected categories', 'error');
-            }
+            } catch (e) { showToast('Error cleaning selected categories', 'error'); }
         }
 
         async function loadTweaks() {
@@ -960,9 +766,7 @@
                 const res = await fetch('/api/tweaks');
                 allTweaks = await res.json();
                 renderTweaks();
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) { console.error(e); }
         }
 
         function filterTweaks(category, btn) {
@@ -976,9 +780,16 @@
             const tbody = document.getElementById('tweaks-tbody');
             tbody.innerHTML = '';
 
-            const filtered = currentFilter === 'All'
-                ? allTweaks
-                : allTweaks.filter(t => t.category === currentFilter);
+            const filtered = allTweaks.filter(t => {
+                const catMatch = currentFilter === 'All' || t.category === currentFilter;
+                const searchMatch = !tweakSearch || t.name.toLowerCase().includes(tweakSearch) || t.description.toLowerCase().includes(tweakSearch);
+                return catMatch && searchMatch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">No tweaks match your filter.</td></tr>';
+                return;
+            }
 
             filtered.forEach(t => {
                 const row = document.createElement('tr');
@@ -989,18 +800,15 @@
                         : `<span class="badge badge-muted">DEFAULT</span>`;
 
                 let control = t.is_applicable
-                    ? `<label class="switch">
-                           <input type="checkbox" ${t.is_applied ? 'checked' : ''} onchange="toggleTweak('${t.id}', this)">
-                           <span class="slider"></span>
-                       </label>`
+                    ? `<label class="switch"><input type="checkbox" ${t.is_applied ? 'checked' : ''} onchange="toggleTweak('${esc(t.id)}', this)"><span class="slider"></span></label>`
                     : `<span style="font-size: 12px; color: var(--text-muted);">Restrained</span>`;
 
                 row.innerHTML = `
                     <td>
-                        <div class="item-title">${t.name}</div>
-                        <div class="item-desc">${t.description}</div>
+                        <div class="item-title">${esc(t.name)}</div>
+                        <div class="item-desc">${esc(t.description)}</div>
                     </td>
-                    <td style="font-size: 13px; color: var(--text-secondary);">${t.category}</td>
+                    <td style="font-size: 13px; color: var(--text-secondary);">${esc(t.category)}</td>
                     <td>${statusBadge}</td>
                     <td style="text-align: right;">${control}</td>
                 `;
@@ -1028,7 +836,7 @@
 
         async function loadBloatware() {
             const tbody = document.getElementById('debloat-tbody');
-            tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">Scanning packages...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Scanning packages...</td></tr>';
             try {
                 const res = await fetch('/api/bloatware');
                 const apps = await res.json();
@@ -1038,15 +846,42 @@
                     const statusBadge = a.is_installed
                         ? `<span class="badge badge-red">Detected</span>`
                         : `<span class="badge badge-green">Clean</span>`;
+                    const actionBtn = a.is_installed
+                        ? `<button class="btn btn-danger" onclick="removeSingleBloat('${esc(a.package_pattern)}', this)">Remove</button>`
+                        : `<span style="font-size: 12px; color: var(--text-muted);">—</span>`;
                     row.innerHTML = `
-                        <td><div class="item-title">${a.display_name}</div></td>
-                        <td style="font-size: 13px; color: var(--text-secondary);">${a.description}</td>
+                        <td><div class="item-title">${esc(a.display_name)}</div></td>
+                        <td style="font-size: 13px; color: var(--text-secondary);">${esc(a.description)}</td>
                         <td>${statusBadge}</td>
+                        <td style="text-align: right;">${actionBtn}</td>
                     `;
                     tbody.appendChild(row);
                 });
+            } catch (e) { console.error(e); }
+        }
+
+        async function removeSingleBloat(pattern, btn) {
+            btn.disabled = true;
+            btn.innerText = 'Removing...';
+            try {
+                const res = await fetch('/api/remove-bloatware', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pattern })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(data.message || 'Package removed.');
+                    loadBloatware();
+                } else {
+                    showToast(data.message || 'Removal failed', 'error');
+                    btn.disabled = false;
+                    btn.innerText = 'Remove';
+                }
             } catch (e) {
-                console.error(e);
+                showToast('Removal failed', 'error');
+                btn.disabled = false;
+                btn.innerText = 'Remove';
             }
         }
 
@@ -1057,9 +892,7 @@
                 const data = await res.json();
                 showToast(`Processed ${data.removed.length} bloatware packages.`);
                 loadBloatware();
-            } catch (e) {
-                showToast('Purge failed', 'error');
-            }
+            } catch (e) { showToast('Purge failed', 'error'); }
         }
 
         async function loadStartup() {
@@ -1069,20 +902,54 @@
                 const items = await res.json();
                 tbody.innerHTML = '';
                 if (items.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">No autostart programs found.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">No autostart programs found.</td></tr>';
                     return;
                 }
-                items.forEach(i => {
+                items.forEach((i, idx) => {
                     const row = document.createElement('tr');
+                    const statusBadge = i.enabled
+                        ? `<span class="badge badge-green">Enabled</span>`
+                        : `<span class="badge badge-muted">Disabled</span>`;
                     row.innerHTML = `
-                        <td><div class="item-title">${i.name}</div></td>
-                        <td><span class="badge badge-muted">${i.location}</span></td>
-                        <td style="font-size: 12px; color: var(--text-secondary); font-family: Consolas, monospace; word-break: break-all;">${i.command}</td>
+                        <td>
+                            <div class="item-title">${esc(i.name)}</div>
+                            <div class="item-path" style="word-break: break-all;">${esc(i.command)}</div>
+                        </td>
+                        <td><span class="badge badge-muted">${esc(i.location)}</span></td>
+                        <td>${statusBadge}</td>
+                        <td style="text-align: right;">
+                            <label class="switch">
+                                <input type="checkbox" ${i.enabled ? 'checked' : ''} data-idx="${idx}" onchange="toggleStartup(${idx}, this)">
+                                <span class="slider"></span>
+                            </label>
+                        </td>
                     `;
                     tbody.appendChild(row);
                 });
+                window._startupItems = items;
+            } catch (e) { console.error(e); }
+        }
+
+        async function toggleStartup(idx, checkbox) {
+            const item = window._startupItems?.[idx];
+            if (!item) return;
+            try {
+                const res = await fetch('/api/startup-toggle', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ location: item.location, name: item.name, enabled: checkbox.checked })
+                });
+                if (res.ok) {
+                    showToast(`${item.name} ${checkbox.checked ? 'enabled' : 'disabled'} at startup.`);
+                    loadStartup();
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showToast(err.message || 'Requires Administrator privileges for HKLM items', 'error');
+                    checkbox.checked = !checkbox.checked;
+                }
             } catch (e) {
-                console.error(e);
+                checkbox.checked = !checkbox.checked;
+                showToast('Failed to update startup item', 'error');
             }
         }
 
@@ -1093,24 +960,53 @@
                 const backups = await res.json();
                 tbody.innerHTML = '';
                 if (backups.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--text-secondary);">No backup snapshots recorded yet.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">No active backup snapshots.</td></tr>';
                     return;
                 }
-                backups.forEach(b => {
+                backups.forEach((b, idx) => {
                     const row = document.createElement('tr');
                     const count = (b.registry_snapshots?.length || 0) + (b.service_snapshots?.length || 0);
                     row.innerHTML = `
                         <td>
-                            <div class="item-title">${b.description}</div>
-                            <div class="item-desc">Session: ${b.session_id}</div>
+                            <div class="item-title">${esc(b.description)}</div>
+                            <div class="item-desc">Session: ${esc(b.session_id)}</div>
                         </td>
-                        <td style="font-size: 12.5px; color: var(--text-secondary);">${b.timestamp}</td>
+                        <td style="font-size: 12.5px; color: var(--text-secondary);">${esc(b.timestamp)}</td>
                         <td><span class="badge badge-muted">${count} entries</span></td>
+                        <td style="text-align: right;">
+                            <button class="btn btn-danger" onclick="rollbackOne(${idx}, this)">Revert</button>
+                        </td>
                     `;
                     tbody.appendChild(row);
                 });
+                window._backups = backups;
+            } catch (e) { console.error(e); }
+        }
+
+        async function rollbackOne(idx, btn) {
+            const b = window._backups?.[idx];
+            if (!b) return;
+            btn.disabled = true;
+            btn.innerText = 'Reverting...';
+            try {
+                const res = await fetch('/api/rollback-one', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: b.session_id, tweak_id: b.tweak_id })
+                });
+                if (res.ok) {
+                    showToast(`Reverted: ${b.description}`);
+                    loadHistory();
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showToast(err.message || 'Revert failed', 'error');
+                    btn.disabled = false;
+                    btn.innerText = 'Revert';
+                }
             } catch (e) {
-                console.error(e);
+                showToast('Revert failed', 'error');
+                btn.disabled = false;
+                btn.innerText = 'Revert';
             }
         }
 
@@ -1121,14 +1017,14 @@
                 const data = await res.json();
                 showToast(`Rolled back ${data.count} backup records.`);
                 loadHistory();
-            } catch (e) {
-                showToast('Rollback failed', 'error');
-            }
+            } catch (e) { showToast('Rollback failed', 'error'); }
         }
 
         // Boot
         loadMeta();
         loadProfile();
+        refreshLiveMetrics();
+        setInterval(refreshLiveMetrics, 3000);
         scanJunk();
     </script>
 </body>

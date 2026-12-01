@@ -1,4 +1,4 @@
-use crate::utils::silent_cmd;
+use crate::utils::{run_checked, silent_cmd};
 use colored::*;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
@@ -45,11 +45,33 @@ pub struct RollbackManager {
 
 impl RollbackManager {
     pub fn new() -> Self {
-        let dir = PathBuf::from("backups");
+        let dir = if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
+            if !local_app.is_empty() {
+                PathBuf::from(local_app).join("WinOpt").join("backups")
+            } else {
+                PathBuf::from("backups")
+            }
+        } else {
+            PathBuf::from("backups")
+        };
+
         if !dir.exists() {
             let _ = fs::create_dir_all(&dir);
         }
         RollbackManager { backup_dir: dir }
+    }
+
+    fn backup_file_path(&self, session_id: &str, tweak_id: &str) -> PathBuf {
+        let safe_session: String = session_id
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+            .collect();
+        let safe_tweak: String = tweak_id
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+            .collect();
+        self.backup_dir
+            .join(format!("backup_{}_{}.json", safe_session, safe_tweak))
     }
 
     /// Snapshot a registry value prior to changing it
@@ -84,7 +106,6 @@ impl RollbackManager {
             }
         }
 
-        // If subkey or value did not exist
         RegistrySnapshot {
             hive: hive_str.to_string(),
             subkey: subkey_str.to_string(),
@@ -96,14 +117,21 @@ impl RollbackManager {
 
     /// Snapshot a Windows service's current start type
     pub fn snapshot_service(service_name: &str) -> ServiceSnapshot {
-        let cmd = format!("(Get-Service -Name '{}' -ErrorAction SilentlyContinue).StartType", service_name);
+        let cmd = format!(
+            "(Get-Service -Name '{}' -ErrorAction SilentlyContinue).StartType",
+            service_name
+        );
         let output = silent_cmd("powershell")
             .args(["-NoProfile", "-Command", &cmd])
             .output();
 
         let start_type = if let Ok(out) = output {
             let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            if s.is_empty() { "Manual".to_string() } else { s }
+            if s.is_empty() {
+                "Manual".to_string()
+            } else {
+                s
+            }
         } else {
             "Manual".to_string()
         };
@@ -116,8 +144,7 @@ impl RollbackManager {
 
     /// Persist backup to disk
     pub fn save_backup(&self, backup: &OptimizationBackup) -> Result<(), String> {
-        let file_name = format!("backup_{}_{}.json", backup.session_id, backup.tweak_id);
-        let path = self.backup_dir.join(file_name);
+        let path = self.backup_file_path(&backup.session_id, &backup.tweak_id);
         let json = serde_json::to_string_pretty(backup).map_err(|e| e.to_string())?;
 
         let mut f = File::create(&path).map_err(|e| e.to_string())?;
@@ -125,7 +152,13 @@ impl RollbackManager {
         Ok(())
     }
 
-    /// List all existing backups
+    /// Remove backup file after it has been rolled back
+    pub fn remove_backup_file(&self, backup: &OptimizationBackup) {
+        let path = self.backup_file_path(&backup.session_id, &backup.tweak_id);
+        let _ = fs::remove_file(path);
+    }
+
+    /// List all existing backups sorted newest first
     pub fn list_backups(&self) -> Vec<OptimizationBackup> {
         let mut backups = Vec::new();
         if let Ok(entries) = fs::read_dir(&self.backup_dir) {
@@ -135,7 +168,8 @@ impl RollbackManager {
                     if let Ok(mut file) = File::open(&path) {
                         let mut contents = String::new();
                         if file.read_to_string(&mut contents).is_ok() {
-                            if let Ok(backup) = serde_json::from_str::<OptimizationBackup>(&contents) {
+                            if let Ok(backup) = serde_json::from_str::<OptimizationBackup>(&contents)
+                            {
                                 backups.push(backup);
                             }
                         }
@@ -143,16 +177,17 @@ impl RollbackManager {
                 }
             }
         }
-        // Sort descending by timestamp
         backups.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
         backups
     }
 
-    /// Rollback a specific backup session
+    /// Rollback a specific backup and remove its consumed snapshot file
     pub fn rollback_backup(&self, backup: &OptimizationBackup) -> Result<(), String> {
-        println!("{}", format!("==> Restoring state for tweak: {}", backup.description).yellow());
+        println!(
+            "{}",
+            format!("==> Restoring state for tweak: {}", backup.description).yellow()
+        );
 
-        // Revert Registry changes
         for reg in &backup.registry_snapshots {
             let hive = if reg.hive == "HKLM" {
                 RegKey::predef(HKEY_LOCAL_MACHINE)
@@ -173,45 +208,52 @@ impl RollbackManager {
                     }
                     RegValueData::None => {}
                 }
-            } else {
-                // If it didn't exist before, delete the added value
-                if let Ok(key) = hive.open_subkey_with_flags(&reg.subkey, winreg::enums::KEY_WRITE) {
-                    let _ = key.delete_value(&reg.name);
-                    println!("    [✓] Removed injected value {}:{}", reg.subkey, reg.name);
-                }
+            } else if let Ok(key) =
+                hive.open_subkey_with_flags(&reg.subkey, winreg::enums::KEY_WRITE)
+            {
+                let _ = key.delete_value(&reg.name);
+                println!("    [✓] Removed injected value {}:{}", reg.subkey, reg.name);
             }
         }
 
-        // Revert Service changes
         for svc in &backup.service_snapshots {
             let start_mode = match svc.previous_start_type.as_str() {
                 "Automatic" => "auto",
                 "Disabled" => "disabled",
-                _ => "demand", // Manual
+                _ => "demand",
             };
 
-            let _ = silent_cmd("sc.exe")
-                .args(["config", &svc.service_name, &format!("start={}", start_mode)])
-                .output();
-
-            println!("    [✓] Restored service '{}' startup mode to {}", svc.service_name, start_mode);
+            // sc.exe requires "start=" and mode as separate arguments
+            run_checked("sc.exe", &["config", &svc.service_name, "start=", start_mode])?;
+            println!(
+                "    [✓] Restored service '{}' startup mode to {}",
+                svc.service_name, start_mode
+            );
         }
 
+        self.remove_backup_file(backup);
         Ok(())
     }
 
-    /// Rollback all known backups
+    /// Rollback a single backup identified by session_id + tweak_id
+    pub fn rollback_one(&self, session_id: &str, tweak_id: &str) -> Result<(), String> {
+        let backups = self.list_backups();
+        let target = backups
+            .into_iter()
+            .find(|b| b.session_id == session_id && b.tweak_id == tweak_id)
+            .ok_or_else(|| "Backup snapshot not found".to_string())?;
+        self.rollback_backup(&target)
+    }
+
+    /// Rollback all known backups (newest to oldest so original values win)
     pub fn rollback_all(&self) -> Result<usize, String> {
         let backups = self.list_backups();
-        let count = backups.len();
-        if count == 0 {
-            return Ok(0);
-        }
-
+        let mut count = 0;
         for backup in &backups {
-            let _ = self.rollback_backup(backup);
+            if self.rollback_backup(backup).is_ok() {
+                count += 1;
+            }
         }
-
         Ok(count)
     }
 }

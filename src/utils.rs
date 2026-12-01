@@ -16,6 +16,24 @@ pub fn silent_cmd(program: &str) -> Command {
     cmd
 }
 
+/// Runs a command silently and returns Ok(stdout) if exit status is 0, or Err(stderr/stdout).
+pub fn run_checked(program: &str, args: &[&str]) -> Result<String, String> {
+    let output = silent_cmd(program)
+        .args(args)
+        .output()
+        .map_err(|e| format!("Failed to execute {}: {}", program, e))?;
+
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+
+    if output.status.success() {
+        Ok(stdout)
+    } else {
+        let detail = if !stderr.is_empty() { stderr } else { stdout };
+        Err(format!("{} exited with {}: {}", program, output.status, detail))
+    }
+}
+
 #[cfg(windows)]
 #[repr(C)]
 struct TokenElevation {
@@ -66,5 +84,22 @@ pub fn is_elevated() -> bool {
     #[cfg(not(windows))]
     {
         false
+    }
+}
+
+/// Relaunches the current executable with UAC Administrator privileges.
+pub fn relaunch_as_admin() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe_str = exe.to_string_lossy().replace('\'', "''");
+    let script = format!("Start-Process -FilePath '{}' -Verb RunAs", exe_str);
+    let status = silent_cmd("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .status()
+        .map_err(|e| e.to_string())?;
+
+    if status.success() {
+        Ok(())
+    } else {
+        Err("UAC elevation was cancelled or failed.".to_string())
     }
 }

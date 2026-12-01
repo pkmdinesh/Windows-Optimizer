@@ -1,7 +1,7 @@
 use crate::engine::tweak::*;
 use crate::hardware::models::{ChassisType, PowerState};
 use crate::safety::rollback::{OptimizationBackup, RollbackManager};
-use crate::utils::silent_cmd;
+use crate::utils::{run_checked, silent_cmd};
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
 use winreg::RegKey;
 
@@ -25,9 +25,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
                 false
             },
             apply: |_rb, _session_id| {
-                let _ = silent_cmd("fsutil")
-                    .args(["behavior", "set", "DisableDeleteNotify", "0"])
-                    .output();
+                run_checked("fsutil", &["behavior", "set", "DisableDeleteNotify", "0"])?;
                 Ok(())
             },
             revert: |_rb| Ok(()),
@@ -52,8 +50,8 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
             apply: |rb, session_id| {
                 let svc_snap = RollbackManager::snapshot_service("SysMain");
 
-                // Set SysMain to manual on SSDs
-                let _ = silent_cmd("sc.exe").args(["config", "SysMain", "start=demand"]).output();
+                // Set SysMain to manual on SSDs (sc.exe requires space after start=)
+                run_checked("sc.exe", &["config", "SysMain", "start=", "demand"])?;
 
                 rb.save_backup(&OptimizationBackup {
                     session_id: session_id.to_string(),
@@ -399,15 +397,55 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
                 false
             },
             apply: |_rb, _session_id| {
-                let _ = silent_cmd("fsutil")
-                    .args(["behavior", "set", "disablelastaccess", "1"])
-                    .output();
+                run_checked("fsutil", &["behavior", "set", "disablelastaccess", "1"])?;
                 Ok(())
             },
             revert: |_rb| {
-                let _ = silent_cmd("fsutil")
-                    .args(["behavior", "set", "disablelastaccess", "0"])
-                    .output();
+                run_checked("fsutil", &["behavior", "set", "disablelastaccess", "0"])?;
+                Ok(())
+            },
+        },
+        Tweak {
+            id: "disable_edge_background_boost",
+            name: "Disable Microsoft Edge Startup Boost & Background Mode",
+            description: "Prevents Microsoft Edge from pre-launching at Windows startup and running hidden processes after closing.",
+            category: TweakCategory::Startup,
+            risk_level: RiskLevel::Safe,
+            is_applicable: |_| true,
+            check_status: || {
+                let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+                if let Ok(key) = hklm.open_subkey_with_flags("SOFTWARE\\Policies\\Microsoft\\Edge", KEY_READ) {
+                    let boost: u32 = key.get_value("StartupBoostEnabled").unwrap_or(1);
+                    let bg: u32 = key.get_value("BackgroundModeEnabled").unwrap_or(1);
+                    return boost == 0 && bg == 0;
+                }
+                false
+            },
+            apply: |rb, session_id| {
+                let subkey = "SOFTWARE\\Policies\\Microsoft\\Edge";
+                let snap1 = RollbackManager::snapshot_registry_value("HKLM", subkey, "StartupBoostEnabled");
+                let snap2 = RollbackManager::snapshot_registry_value("HKLM", subkey, "BackgroundModeEnabled");
+
+                let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+                let (key, _) = hklm.create_subkey(subkey).map_err(|e| e.to_string())?;
+                key.set_value("StartupBoostEnabled", &0u32).map_err(|e| e.to_string())?;
+                key.set_value("BackgroundModeEnabled", &0u32).map_err(|e| e.to_string())?;
+
+                rb.save_backup(&OptimizationBackup {
+                    session_id: session_id.to_string(),
+                    timestamp: chrono::Local::now().to_rfc3339(),
+                    tweak_id: "disable_edge_background_boost".to_string(),
+                    description: "Disable Microsoft Edge Startup Boost & Background Mode".to_string(),
+                    registry_snapshots: vec![snap1, snap2],
+                    service_snapshots: vec![],
+                })?;
+
+                Ok(())
+            },
+            revert: |rb| {
+                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_edge_background_boost") {
+                    rb.rollback_backup(&b)?;
+                }
                 Ok(())
             },
         },

@@ -1,6 +1,6 @@
 use crate::engine::tweak::*;
 use crate::safety::rollback::{OptimizationBackup, RollbackManager};
-use crate::utils::silent_cmd;
+use crate::utils::{run_checked, silent_cmd};
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
 use winreg::RegKey;
 
@@ -71,13 +71,13 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
                 let svc_snap1 = RollbackManager::snapshot_service("DiagTrack");
                 let svc_snap2 = RollbackManager::snapshot_service("dmwappushservice");
 
-                // Stop and disable DiagTrack
+                // Stop and disable DiagTrack (sc.exe requires space after start=)
                 let _ = silent_cmd("sc.exe").args(["stop", "DiagTrack"]).output();
-                let _ = silent_cmd("sc.exe").args(["config", "DiagTrack", "start=disabled"]).output();
+                run_checked("sc.exe", &["config", "DiagTrack", "start=", "disabled"])?;
 
                 // Stop and disable dmwappushservice
                 let _ = silent_cmd("sc.exe").args(["stop", "dmwappushservice"]).output();
-                let _ = silent_cmd("sc.exe").args(["config", "dmwappushservice", "start=disabled"]).output();
+                let _ = silent_cmd("sc.exe").args(["config", "dmwappushservice", "start=", "disabled"]).output();
 
                 rb.save_backup(&OptimizationBackup {
                     session_id: session_id.to_string(),
@@ -165,10 +165,16 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
                     "\\Microsoft\\Windows\\Autochk\\Proxy",
                 ];
 
+                let mut any_ok = false;
+                let mut last_err = String::new();
                 for task in tasks {
-                    let _ = silent_cmd("schtasks")
-                        .args(["/change", "/tn", task, "/disable"])
-                        .output();
+                    match run_checked("schtasks", &["/change", "/tn", task, "/disable"]) {
+                        Ok(_) => any_ok = true,
+                        Err(e) => last_err = e,
+                    }
+                }
+                if !any_ok && !last_err.is_empty() {
+                    return Err(last_err);
                 }
 
                 Ok(())
@@ -179,6 +185,7 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
                     "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip",
                     "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser",
                     "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater",
+                    "\\Microsoft\\Windows\\Autochk\\Proxy",
                 ];
 
                 for task in tasks {
