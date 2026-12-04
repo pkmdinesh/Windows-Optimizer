@@ -44,12 +44,7 @@ pub fn get_ad_removal_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_start_suggestions") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_start_suggestions"),
         },
         Tweak {
             id: "disable_silent_app_install",
@@ -86,12 +81,7 @@ pub fn get_ad_removal_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_silent_app_install") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_silent_app_install"),
         },
         Tweak {
             id: "disable_explorer_ads",
@@ -128,12 +118,7 @@ pub fn get_ad_removal_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_explorer_ads") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_explorer_ads"),
         },
         Tweak {
             id: "disable_bing_search",
@@ -172,12 +157,7 @@ pub fn get_ad_removal_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_bing_search") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_bing_search"),
         },
         Tweak {
             id: "disable_windows_tips",
@@ -219,12 +199,7 @@ pub fn get_ad_removal_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_windows_tips") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_windows_tips"),
         },
         Tweak {
             id: "disable_taskbar_widgets",
@@ -261,12 +236,7 @@ pub fn get_ad_removal_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_taskbar_widgets") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_taskbar_widgets"),
         },
     ]
 }

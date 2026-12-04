@@ -90,24 +90,64 @@ impl DebloatManager {
         results
     }
 
-    /// Removes a specific app package safely (enforcing whitelist and sanitizing input)
-    pub fn remove_package(pattern: &str) -> Result<String, String> {
-        // Only allow patterns from CURATED_BLOATWARE_LIST or safe alphanumeric/dot/asterisk patterns
+    fn wildcard_matches(pattern: &str, text: &str) -> bool {
+        let p: Vec<char> = pattern.chars().collect();
+        let t: Vec<char> = text.chars().collect();
+        let (mut pi, mut ti) = (0usize, 0usize);
+        let (mut star_idx, mut match_idx) = (None::<usize>, 0usize);
+
+        while ti < t.len() {
+            if pi < p.len() && p[pi] == t[ti] {
+                pi += 1;
+                ti += 1;
+            } else if pi < p.len() && p[pi] == '*' {
+                star_idx = Some(pi);
+                match_idx = ti;
+                pi += 1;
+            } else if let Some(si) = star_idx {
+                pi = si + 1;
+                match_idx += 1;
+                ti = match_idx;
+            } else {
+                return false;
+            }
+        }
+        while pi < p.len() && p[pi] == '*' {
+            pi += 1;
+        }
+        pi == p.len()
+    }
+
+    fn validate_package_pattern(pattern: &str) -> Result<(), String> {
         let valid_chars = pattern
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '*' || c == '_' || c == '-');
-        if !valid_chars || pattern.is_empty() {
+        let non_wildcard_len = pattern.chars().filter(|&c| c != '*').count();
+        if !valid_chars || pattern.is_empty() || non_wildcard_len < 3 {
             return Err("Invalid package pattern.".to_string());
         }
 
+        let pat_lower = pattern.to_lowercase();
+        let pat_stripped = pat_lower.replace('*', "");
         for safe in Self::PROTECTED_WHITELIST {
-            if pattern.to_lowercase().contains(&safe.to_lowercase()) {
+            let safe_lower = safe.to_lowercase();
+            let short_name = safe_lower.strip_prefix("microsoft.").unwrap_or(&safe_lower);
+            if pat_lower.contains(&safe_lower)
+                || Self::wildcard_matches(&pat_lower, &safe_lower)
+                || pat_stripped.contains(short_name)
+            {
                 return Err(format!(
                     "Protection violation: '{}' is a protected system core package.",
                     safe
                 ));
             }
         }
+        Ok(())
+    }
+
+    /// Removes a specific app package safely (enforcing whitelist and sanitizing input)
+    pub fn remove_package(pattern: &str) -> Result<String, String> {
+        Self::validate_package_pattern(pattern)?;
 
         let script = format!(
             r#"
@@ -165,6 +205,19 @@ mod tests {
         let res = DebloatManager::remove_package("Microsoft.WindowsStore");
         assert!(res.is_err());
         assert!(res.unwrap_err().contains("protected"));
+    }
+
+    #[test]
+    fn test_protected_whitelist_blocks_wildcards() {
+        assert!(DebloatManager::validate_package_pattern("*").is_err());
+        assert!(DebloatManager::validate_package_pattern("*Store*").is_err());
+        assert!(DebloatManager::validate_package_pattern("Microsoft.*").is_err());
+        assert!(DebloatManager::validate_package_pattern("*Calculator*").is_err());
+        assert!(DebloatManager::validate_package_pattern("*VCLibs.140*").is_err());
+        assert!(DebloatManager::validate_package_pattern("*UI.Xaml.2*").is_err());
+        assert!(DebloatManager::validate_package_pattern("*NET.Native.Framework*").is_err());
+        assert!(DebloatManager::validate_package_pattern("*Cortana*").is_ok());
+        assert!(DebloatManager::validate_package_pattern("*Microsoft.Copilot*").is_ok());
     }
 
     #[test]

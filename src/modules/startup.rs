@@ -52,12 +52,7 @@ pub fn get_startup_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_startup_delay") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_startup_delay"),
         },
         Tweak {
             id: "optimize_startup_scheduled_scans",
@@ -98,10 +93,19 @@ pub fn get_startup_tweaks() -> Vec<Tweak> {
             revert: |_rb| {
                 let tasks = [
                     "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticDataCollector",
+                    "\\Microsoft\\Windows\\DiskCleanup\\SilentCleanup",
                 ];
 
+                let mut any_ok = false;
+                let mut last_err = String::new();
                 for task in tasks {
-                    let _ = run_checked("schtasks", &["/change", "/tn", task, "/enable"]);
+                    match run_checked("schtasks", &["/change", "/tn", task, "/enable"]) {
+                        Ok(_) => any_ok = true,
+                        Err(e) => last_err = e,
+                    }
+                }
+                if !any_ok && !last_err.is_empty() {
+                    return Err(last_err);
                 }
 
                 Ok(())
@@ -113,7 +117,7 @@ pub fn get_startup_tweaks() -> Vec<Tweak> {
 pub struct StartupManager;
 
 impl StartupManager {
-    fn is_startup_approved_enabled(hive: RegKey, approved_subkey: &str, name: &str) -> bool {
+    fn is_startup_approved_enabled(hive: &RegKey, approved_subkey: &str, name: &str) -> bool {
         if let Ok(key) = hive.open_subkey_with_flags(approved_subkey, KEY_READ) {
             if let Ok(raw) = key.get_raw_value(name) {
                 if let Some(&first_byte) = raw.bytes.first() {
@@ -136,8 +140,7 @@ impl StartupManager {
             for val in key.enum_values().flatten() {
                 if let Ok(cmd) = key.get_value::<String, _>(&val.0) {
                     let enabled = Self::is_startup_approved_enabled(
-                        hive.open_subkey_with_flags("", KEY_READ)
-                            .unwrap_or_else(|_| RegKey::predef(HKEY_CURRENT_USER)),
+                        &hive,
                         approved_subkey,
                         &val.0,
                     );
@@ -171,9 +174,7 @@ impl StartupManager {
                         continue;
                     }
                     let enabled = Self::is_startup_approved_enabled(
-                        approved_hive
-                            .open_subkey_with_flags("", KEY_READ)
-                            .unwrap_or_else(|_| RegKey::predef(HKEY_CURRENT_USER)),
+                        &approved_hive,
                         approved_subkey,
                         &file_name,
                     );

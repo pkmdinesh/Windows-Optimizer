@@ -64,12 +64,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "hardware_aware_sysmain") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("hardware_aware_sysmain"),
         },
         Tweak {
             id: "hardware_aware_cpu_priority",
@@ -107,12 +102,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "hardware_aware_cpu_priority") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("hardware_aware_cpu_priority"),
         },
         Tweak {
             id: "disable_network_throttling",
@@ -151,12 +141,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_network_throttling") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_network_throttling"),
         },
         Tweak {
             id: "disable_gamedvr_overhead",
@@ -199,12 +184,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_gamedvr_overhead") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_gamedvr_overhead"),
         },
         Tweak {
             id: "optimize_visual_effects",
@@ -246,12 +226,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "optimize_visual_effects") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("optimize_visual_effects"),
         },
         Tweak {
             id: "disable_power_throttling",
@@ -288,12 +263,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_power_throttling") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_power_throttling"),
         },
         Tweak {
             id: "disable_maintenance_wakeups",
@@ -330,12 +300,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_maintenance_wakeups") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_maintenance_wakeups"),
         },
         Tweak {
             id: "disable_delivery_optimization_p2p",
@@ -372,12 +337,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_delivery_optimization_p2p") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_delivery_optimization_p2p"),
         },
         Tweak {
             id: "disable_ntfs_last_access",
@@ -442,12 +402,7 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_edge_background_boost") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_edge_background_boost"),
         },
     ]
 }

@@ -108,10 +108,13 @@ impl HardwareProfiler {
         let disks = Disks::new_with_refreshed_list();
         let mut results = Vec::new();
         let trim_enabled = Self::check_trim_status();
+        let sys_drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
 
         for disk in disks.list() {
             let mount_point = disk.mount_point().to_string_lossy().to_string();
-            let is_system_drive = mount_point.starts_with("C:") || mount_point.starts_with("c:");
+            let is_system_drive = mount_point
+                .to_ascii_uppercase()
+                .starts_with(&sys_drive.to_ascii_uppercase());
             let total_gb = disk.total_space() / (1024 * 1024 * 1024);
             let free_gb = disk.available_space() / (1024 * 1024 * 1024);
             let name = disk.name().to_string_lossy().to_string();

@@ -271,9 +271,14 @@ fn run_server_loop(server: Server, profile: HardwareProfile) {
         }
 
         if url.starts_with("/api/rollback-all") && method == Method::Post {
-            let count = orchestrator.rollback_all().unwrap_or(0);
-            let json = format!(r#"{{"status": "ok", "count": {}}}"#, count);
-            let _ = request.respond(json_response(200, json));
+            let (code, json) = match orchestrator.rollback_all() {
+                Ok(count) => (200, format!(r#"{{"status": "ok", "count": {}}}"#, count)),
+                Err(e) => (
+                    400,
+                    serde_json::json!({"status": "error", "message": e}).to_string(),
+                ),
+            };
+            let _ = request.respond(json_response(code, json));
             continue;
         }
 
@@ -377,9 +382,17 @@ fn run_server_loop(server: Server, profile: HardwareProfile) {
                     None
                 }
             } else if !body.trim().is_empty() {
-                serde_json::from_str::<CleanRequest>(&body)
-                    .ok()
-                    .and_then(|r| r.ids)
+                match serde_json::from_str::<CleanRequest>(&body) {
+                    Ok(r) => r.ids,
+                    Err(_) => {
+                        let _ = request.respond(json_response(
+                            400,
+                            r#"{"status":"error","message":"Invalid JSON request body"}"#
+                                .to_string(),
+                        ));
+                        continue;
+                    }
+                }
             } else {
                 None
             };

@@ -63,6 +63,10 @@ impl CleanerManager {
         } else {
             Some(PathBuf::from(&local_appdata))
         };
+        let win_dir = std::env::var("SystemRoot")
+            .or_else(|_| std::env::var("WINDIR"))
+            .unwrap_or_else(|_| "C:\\Windows".to_string());
+        let win_path = PathBuf::from(&win_dir);
 
         let existing = |candidates: Vec<PathBuf>| -> Vec<PathBuf> {
             candidates.into_iter().filter(|p| p.exists()).collect()
@@ -85,7 +89,7 @@ impl CleanerManager {
             id: "sys_temp",
             name: "Windows System Temp",
             description: "System logs, installer extracts, and driver temporary files",
-            paths: existing(vec![PathBuf::from("C:\\Windows\\Temp")]),
+            paths: existing(vec![win_path.join("Temp")]),
             is_thumb_filter: false,
             is_recycle_bin: false,
         });
@@ -95,7 +99,7 @@ impl CleanerManager {
             id: "wu_cache",
             name: "Windows Update Download Cache",
             description: "Already installed Windows Update installation archives",
-            paths: existing(vec![PathBuf::from("C:\\Windows\\SoftwareDistribution\\Download")]),
+            paths: existing(vec![win_path.join("SoftwareDistribution\\Download")]),
             is_thumb_filter: false,
             is_recycle_bin: false,
         });
@@ -144,13 +148,13 @@ impl CleanerManager {
             id: "prefetch",
             name: "Windows Prefetch Stale Data",
             description: "Application launch history and stale prefetch cache files",
-            paths: existing(vec![PathBuf::from("C:\\Windows\\Prefetch")]),
+            paths: existing(vec![win_path.join("Prefetch")]),
             is_thumb_filter: false,
             is_recycle_bin: false,
         });
 
         // 7. Crash Dumps
-        let mut crash_paths = existing(vec![PathBuf::from("C:\\Windows\\Minidump")]);
+        let mut crash_paths = existing(vec![win_path.join("Minidump")]);
         if let Some(ref lp) = local_path {
             crash_paths.extend(existing(vec![lp.join("CrashDumps")]));
         }
@@ -168,8 +172,8 @@ impl CleanerManager {
             id: "delivery_cache",
             name: "Delivery Optimization P2P Cache",
             description: "Cached P2P update parts and network distribution files",
-            paths: existing(vec![PathBuf::from(
-                "C:\\Windows\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache",
+            paths: existing(vec![win_path.join(
+                "ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache",
             )]),
             is_thumb_filter: false,
             is_recycle_bin: false,
@@ -211,18 +215,20 @@ impl CleanerManager {
         if let Ok(entries) = fs::read_dir(path) {
             for entry in entries.flatten() {
                 let entry_path = entry.path();
-                if is_thumb_filter {
-                    let file_name = entry.file_name().to_string_lossy().to_string();
-                    if !file_name.starts_with("thumbcache_") && !file_name.ends_with(".db") {
+                if let Ok(meta) = fs::symlink_metadata(&entry_path) {
+                    if meta.file_type().is_symlink() {
                         continue;
                     }
-                }
-
-                if let Ok(meta) = entry.metadata() {
                     if meta.is_file() {
+                        if is_thumb_filter {
+                            let file_name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                            if !file_name.starts_with("thumbcache_") && !file_name.ends_with(".db") {
+                                continue;
+                            }
+                        }
                         size += meta.len();
                         count += 1;
-                    } else if meta.is_dir() {
+                    } else if meta.is_dir() && !is_thumb_filter {
                         let (sub_size, sub_count) = Self::calculate_dir_stats(&entry_path, false);
                         size += sub_size;
                         count += sub_count;
@@ -332,15 +338,17 @@ impl CleanerManager {
         if let Ok(entries) = fs::read_dir(path) {
             for entry in entries.flatten() {
                 let p = entry.path();
-                if is_thumb_filter {
-                    let file_name = entry.file_name().to_string_lossy().to_string();
-                    if !file_name.starts_with("thumbcache_") && !file_name.ends_with(".db") {
+                if let Ok(meta) = fs::symlink_metadata(&p) {
+                    if meta.file_type().is_symlink() {
                         continue;
                     }
-                }
-
-                if let Ok(meta) = entry.metadata() {
                     if meta.is_file() {
+                        if is_thumb_filter {
+                            let file_name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                            if !file_name.starts_with("thumbcache_") && !file_name.ends_with(".db") {
+                                continue;
+                            }
+                        }
                         let file_len = meta.len();
                         match fs::remove_file(&p) {
                             Ok(_) => {
@@ -351,7 +359,7 @@ impl CleanerManager {
                                 errors += 1;
                             }
                         }
-                    } else if meta.is_dir() {
+                    } else if meta.is_dir() && !is_thumb_filter {
                         let (sub_freed, sub_del, sub_err) =
                             Self::clean_directory_contents(&p, false);
                         freed_bytes += sub_freed;
@@ -472,13 +480,100 @@ impl CleanerManager {
         let freed_bytes = avail_after.saturating_sub(avail_before);
         let freed_mb = freed_bytes / (1024 * 1024);
 
+        let message = if dns_ok {
+            format!(
+                "DNS cache flushed & process working sets trimmed ({} MB RAM reclaimed).",
+                freed_mb
+            )
+        } else {
+            format!(
+                "Process working sets trimmed ({} MB RAM reclaimed); DNS cache flush failed.",
+                freed_mb
+            )
+        };
+
         MemoryBoostResult {
             dns_flushed: dns_ok,
             memory_freed_mb: freed_mb,
-            message: format!(
-                "DNS cache flushed & process working sets trimmed ({} MB RAM reclaimed).",
-                freed_mb
-            ),
+            message,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_calculate_and_clean_dir_stats_with_thumb_filter() {
+        let base = std::env::temp_dir().join(format!("winopt_test_cleaner_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("sub")).unwrap();
+
+        fs::write(base.join("thumbcache_32.db"), b"12345").unwrap();
+        fs::write(base.join("iconcache.db"), b"123").unwrap();
+        fs::write(base.join("keep_me.txt"), b"abcdef").unwrap();
+        fs::write(base.join("sub").join("nested.tmp"), b"99").unwrap();
+
+        // Thumb filter should only count thumbcache_* and *.db at top level
+        let (size, count) = CleanerManager::calculate_dir_stats(&base, true);
+        assert_eq!(count, 2);
+        assert_eq!(size, 8);
+
+        let (freed, deleted, errs) = CleanerManager::clean_directory_contents(&base, true);
+        assert_eq!(errs, 0);
+        assert_eq!(deleted, 2);
+        assert_eq!(freed, 8);
+        assert!(base.join("keep_me.txt").exists());
+        assert!(base.join("sub").join("nested.tmp").exists());
+
+        // Full clean removes remaining files and subdirs while keeping root
+        let (freed2, deleted2, errs2) = CleanerManager::clean_directory_contents(&base, false);
+        assert_eq!(errs2, 0);
+        assert_eq!(deleted2, 2);
+        assert_eq!(freed2, 8);
+        assert!(base.exists());
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn test_junction_is_skipped_during_scan_and_clean() {
+        let base = std::env::temp_dir().join(format!("winopt_test_junc_{}", std::process::id()));
+        let outside = std::env::temp_dir().join(format!("winopt_test_junc_target_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(&base).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+
+        fs::write(outside.join("precious.txt"), b"do_not_delete").unwrap();
+        fs::write(base.join("temp.txt"), b"1234").unwrap();
+
+        let junction_path = base.join("link_to_outside");
+        let status = silent_cmd("cmd")
+            .args([
+                "/c",
+                "mklink",
+                "/J",
+                &junction_path.to_string_lossy(),
+                &outside.to_string_lossy(),
+            ])
+            .status()
+            .unwrap();
+        assert!(status.success(), "mklink /J should succeed");
+
+        let (size, count) = CleanerManager::calculate_dir_stats(&base, false);
+        assert_eq!(count, 1);
+        assert_eq!(size, 4);
+
+        let (freed, deleted, errs) = CleanerManager::clean_directory_contents(&base, false);
+        assert_eq!(errs, 0);
+        assert_eq!(deleted, 1);
+        assert_eq!(freed, 4);
+        assert!(outside.join("precious.txt").exists(), "Junction target must NOT be deleted!");
+
+        let _ = fs::remove_dir_all(&base);
+        let _ = fs::remove_dir_all(&outside);
     }
 }

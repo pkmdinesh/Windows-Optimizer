@@ -43,12 +43,7 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "telemetry_datacollection") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("telemetry_datacollection"),
         },
         Tweak {
             id: "telemetry_services",
@@ -90,12 +85,7 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "telemetry_services") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("telemetry_services"),
         },
         Tweak {
             id: "disable_advertising_id",
@@ -132,12 +122,7 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
 
                 Ok(())
             },
-            revert: |rb| {
-                for b in rb.list_backups().into_iter().filter(|b| b.tweak_id == "disable_advertising_id") {
-                    rb.rollback_backup(&b)?;
-                }
-                Ok(())
-            },
+            revert: |rb| rb.revert_by_tweak_id("disable_advertising_id"),
         },
         Tweak {
             id: "disable_ceip_tasks",
@@ -188,10 +173,16 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
                     "\\Microsoft\\Windows\\Autochk\\Proxy",
                 ];
 
+                let mut any_ok = false;
+                let mut last_err = String::new();
                 for task in tasks {
-                    let _ = silent_cmd("schtasks")
-                        .args(["/change", "/tn", task, "/enable"])
-                        .output();
+                    match run_checked("schtasks", &["/change", "/tn", task, "/enable"]) {
+                        Ok(_) => any_ok = true,
+                        Err(e) => last_err = e,
+                    }
+                }
+                if !any_ok && !last_err.is_empty() {
+                    return Err(last_err);
                 }
 
                 Ok(())

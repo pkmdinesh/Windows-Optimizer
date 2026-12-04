@@ -217,6 +217,20 @@ impl RollbackManager {
         }
 
         for svc in &backup.service_snapshots {
+            // Check if service still exists before attempting sc.exe config
+            let exists = silent_cmd("sc.exe")
+                .args(["query", &svc.service_name])
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false);
+            if !exists {
+                println!(
+                    "    [!] Service '{}' not found on system; skipping.",
+                    svc.service_name
+                );
+                continue;
+            }
+
             let start_mode = match svc.previous_start_type.as_str() {
                 "Automatic" => "auto",
                 "Disabled" => "disabled",
@@ -245,15 +259,82 @@ impl RollbackManager {
         self.rollback_backup(&target)
     }
 
+    /// Rollback all backups associated with a specific tweak_id
+    pub fn revert_by_tweak_id(&self, tweak_id: &str) -> Result<(), String> {
+        let backups: Vec<_> = self
+            .list_backups()
+            .into_iter()
+            .filter(|b| b.tweak_id == tweak_id)
+            .collect();
+        if backups.is_empty() {
+            return Err(format!(
+                "No backup snapshot found for '{}'. Cannot revert without a saved snapshot.",
+                tweak_id
+            ));
+        }
+        for b in backups {
+            self.rollback_backup(&b)?;
+        }
+        Ok(())
+    }
+
     /// Rollback all known backups (newest to oldest so original values win)
     pub fn rollback_all(&self) -> Result<usize, String> {
         let backups = self.list_backups();
         let mut count = 0;
+        let mut failed = 0;
+        let mut last_err = String::new();
         for backup in &backups {
-            if self.rollback_backup(backup).is_ok() {
-                count += 1;
+            match self.rollback_backup(backup) {
+                Ok(_) => count += 1,
+                Err(e) => {
+                    failed += 1;
+                    last_err = e;
+                }
             }
         }
+        if failed > 0 {
+            return Err(format!(
+                "Reverted {} backup(s), {} failed: {}",
+                count, failed, last_err
+            ));
+        }
         Ok(count)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_backup_roundtrip_and_missing_revert() {
+        let dir = std::env::temp_dir().join(format!("winopt_test_rb_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let rb = RollbackManager {
+            backup_dir: dir.clone(),
+        };
+
+        assert!(rb.revert_by_tweak_id("nonexistent_tweak").is_err());
+
+        let backup = OptimizationBackup {
+            session_id: "sess/1:2".to_string(),
+            timestamp: "2026-12-04T00:00:00Z".to_string(),
+            tweak_id: "test_tweak".to_string(),
+            description: "Test Tweak".to_string(),
+            registry_snapshots: vec![],
+            service_snapshots: vec![],
+        };
+        rb.save_backup(&backup).unwrap();
+
+        let listed = rb.list_backups();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].tweak_id, "test_tweak");
+
+        rb.revert_by_tweak_id("test_tweak").unwrap();
+        assert!(rb.list_backups().is_empty());
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

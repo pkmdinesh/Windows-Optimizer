@@ -38,8 +38,8 @@ impl CliInterface {
         print!("  Storage:  ");
         for drive in &profile.drives {
             print!(
-                "[{}: {:?} {:.0}GB (TRIM: {})] ",
-                drive.drive_letter,
+                "[{} {:?} {:.0}GB (TRIM: {})] ",
+                drive.drive_letter.trim_end_matches('\\'),
                 drive.storage_type,
                 drive.total_gb,
                 if drive.trim_enabled { "ON".green() } else { "OFF".red() }
@@ -84,9 +84,10 @@ impl CliInterface {
                 "DEFAULT".white()
             };
 
+            let display_name: String = info.name.chars().take(30).collect();
             println!(
                 "{:<32} {:<22} {:<10} {:<10}",
-                if info.name.len() > 30 { &info.name[..30] } else { &info.name },
+                display_name,
                 info.category,
                 status_str,
                 info.risk_level

@@ -672,6 +672,9 @@
                 if (primaryDisk) {
                     document.getElementById('hw-storage').innerText = `${primaryDisk.storage_type} • ${primaryDisk.total_gb} GB`;
                     document.getElementById('hw-trim').innerText = `TRIM ${primaryDisk.trim_enabled ? 'Active' : 'Off'} • ${p.chassis_type} (${p.power_state})`;
+                } else {
+                    document.getElementById('hw-storage').innerText = 'No local drives detected';
+                    document.getElementById('hw-trim').innerText = `${p.chassis_type} (${p.power_state})`;
                 }
             } catch (e) { console.error(e); }
         }
@@ -702,7 +705,7 @@
                     const isZero = j.size_bytes === 0;
                     const row = document.createElement('tr');
                     row.innerHTML = `
-                        <td><input type="checkbox" class="junk-cb" value="${esc(j.id)}" ${j.is_available && !isZero ? 'checked' : ''} ${!j.is_available ? 'disabled' : ''}></td>
+                        <td><input type="checkbox" class="junk-cb" value="${esc(j.id)}" ${j.is_available && !isZero ? 'checked' : ''} ${!j.is_available ? 'disabled' : ''} onchange="syncSelectAllJunk()"></td>
                         <td>
                             <div class="item-title">${esc(j.name)}</div>
                             <div class="item-desc">${esc(j.description)}</div>
@@ -717,9 +720,19 @@
                     tbody.appendChild(row);
                 });
 
+                syncSelectAllJunk();
+
                 document.getElementById('total-junk-display').innerText = `${formatBytes(totalBytes)} Cleanable`;
                 document.getElementById('total-junk-desc').innerText = `Found ${totalFiles.toLocaleString()} temporary and cached files across ${junkData.filter(x => x.is_available).length} active locations.`;
             } catch (e) { console.error(e); }
+        }
+
+        function syncSelectAllJunk() {
+            const enabledCbs = Array.from(document.querySelectorAll('.junk-cb:not(:disabled)'));
+            const masterCb = document.getElementById('select-all-junk');
+            if (masterCb) {
+                masterCb.checked = enabledCbs.length > 0 && enabledCbs.every(cb => cb.checked);
+            }
         }
 
         function toggleAllJunk(master) {
@@ -1015,8 +1028,12 @@
             try {
                 const res = await fetch('/api/rollback-all', { method: 'POST' });
                 const data = await res.json();
-                showToast(`Rolled back ${data.count} backup records.`);
-                loadHistory();
+                if (res.ok) {
+                    showToast(`Rolled back ${data.count} backup records.`);
+                    loadHistory();
+                } else {
+                    showToast(data.message || 'Rollback failed', 'error');
+                }
             } catch (e) { showToast('Rollback failed', 'error'); }
         }
 
