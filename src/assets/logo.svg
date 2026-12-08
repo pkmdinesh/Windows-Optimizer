@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="winopt-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2899F5"/>
+      <stop offset="55%" stop-color="#0078D4"/>
+      <stop offset="100%" stop-color="#004E8C"/>
+    </linearGradient>
+    <linearGradient id="winopt-glow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="winopt-bolt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D2F1FF"/>
+    </linearGradient>
+  </defs>
+  <!-- Fluent Rounded App Tile -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#winopt-bg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="13.25" fill="none" stroke="url(#winopt-glow)" stroke-width="1.5"/>
+  <!-- Subtle Windows 2x2 Pane Accent -->
+  <g opacity="0.22" fill="#FFFFFF">
+    <rect x="13" y="13" width="17" height="17" rx="3.5"/>
+    <rect x="34" y="13" width="17" height="17" rx="3.5"/>
+    <rect x="13" y="34" width="17" height="17" rx="3.5"/>
+    <rect x="34" y="34" width="17" height="17" rx="3.5"/>
+  </g>
+  <!-- Crisp Optimization Bolt -->
+  <path d="M35.5 11L17.5 35.5H30.5L27.5 53L46.5 28H33.5L35.5 11Z" fill="url(#winopt-bolt)"/>
+</svg>

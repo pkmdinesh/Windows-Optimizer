@@ -238,5 +238,44 @@ pub fn get_ad_removal_tweaks() -> Vec<Tweak> {
             },
             revert: |rb| rb.revert_by_tweak_id("disable_taskbar_widgets"),
         },
+        Tweak {
+            id: "disable_lockscreen_tips",
+            name: "Disable Lock Screen Fun Facts & Spotlight Tips",
+            description: "Removes promotional tips, trivia overlays, and Microsoft Store ads from the Windows Lock Screen.",
+            category: TweakCategory::AdRemoval,
+            risk_level: RiskLevel::Safe,
+            is_applicable: |_| true,
+            check_status: || {
+                let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+                if let Ok(key) = hkcu.open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager") {
+                    if let Ok(val) = key.get_value::<u32, _>("RotatingLockScreenOverlayEnabled") {
+                        return val == 0;
+                    }
+                }
+                false
+            },
+            apply: |rb, session_id| {
+                let subkey = "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager";
+                let snap1 = RollbackManager::snapshot_registry_value("HKCU", subkey, "RotatingLockScreenOverlayEnabled");
+                let snap2 = RollbackManager::snapshot_registry_value("HKCU", subkey, "SubscribedContent-338387Enabled");
+
+                let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+                let (key, _) = hkcu.create_subkey(subkey).map_err(|e| e.to_string())?;
+                key.set_value("RotatingLockScreenOverlayEnabled", &0u32).map_err(|e| e.to_string())?;
+                key.set_value("SubscribedContent-338387Enabled", &0u32).map_err(|e| e.to_string())?;
+
+                rb.save_backup(&OptimizationBackup {
+                    session_id: session_id.to_string(),
+                    timestamp: chrono::Local::now().to_rfc3339(),
+                    tweak_id: "disable_lockscreen_tips".to_string(),
+                    description: "Disable Lock Screen Fun Facts & Spotlight Tips".to_string(),
+                    registry_snapshots: vec![snap1, snap2],
+                    service_snapshots: vec![],
+                })?;
+
+                Ok(())
+            },
+            revert: |rb| rb.revert_by_tweak_id("disable_lockscreen_tips"),
+        },
     ]
 }

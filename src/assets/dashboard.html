@@ -1,45 +1,86 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WinOpt — Hardware-Aware Windows Optimizer</title>
+    <title>WinOpt — Windows Optimizer</title>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="alternate icon" href="/favicon.ico">
     <style>
-        :root {
-            --bg-base: #0b0e14;
-            --bg-sidebar: #10141d;
-            --bg-surface: rgba(24, 29, 41, 0.78);
-            --bg-hover: rgba(255, 255, 255, 0.05);
-            --border-subtle: rgba(255, 255, 255, 0.08);
+        :root, [data-theme="dark"] {
+            --bg-mica: #202020;
+            --bg-sidebar: #1c1c1c;
+            --bg-layer: #2b2b2b;
+            --bg-card: rgba(255, 255, 255, 0.045);
+            --bg-card-hover: rgba(255, 255, 255, 0.075);
+            --bg-control: rgba(255, 255, 255, 0.06);
+            --bg-control-hover: rgba(255, 255, 255, 0.095);
+            --bg-topbar: rgba(32, 32, 32, 0.85);
+            --bg-dialog: #2c2c2c;
+            --border-subtle: rgba(255, 255, 255, 0.075);
             --border-strong: rgba(255, 255, 255, 0.14);
-            --text-primary: #f3f6fc;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --accent: #3b82f6;
-            --accent-glow: rgba(59, 130, 246, 0.25);
-            --cyan: #22d3ee;
-            --green: #10b981;
-            --green-bg: rgba(16, 185, 129, 0.14);
-            --amber: #f59e0b;
-            --amber-bg: rgba(245, 158, 11, 0.14);
-            --red: #ef4444;
-            --red-bg: rgba(239, 68, 68, 0.14);
-            --radius-lg: 14px;
-            --radius-md: 10px;
-            --radius-sm: 8px;
+            --text-primary: #ffffff;
+            --text-secondary: #cfcfcf;
+            --text-muted: #9a9a9a;
+            --accent: #60cdff;
+            --accent-solid: #0078d4;
+            --accent-hover: #1984d8;
+            --accent-text: #000000;
+            --accent-tint: rgba(96, 205, 255, 0.12);
+            --green: #6ccb5f;
+            --green-bg: rgba(108, 203, 95, 0.14);
+            --amber: #fce100;
+            --amber-bg: rgba(252, 225, 0, 0.13);
+            --red: #ff99a4;
+            --red-solid: #c42b1c;
+            --red-bg: rgba(255, 153, 164, 0.14);
+            --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.22);
+            --shadow-dialog: 0 24px 48px rgba(0, 0, 0, 0.55);
+            --radius-lg: 8px;
+            --radius-md: 6px;
+            --radius-sm: 4px;
+        }
+
+        [data-theme="light"] {
+            --bg-mica: #f3f3f3;
+            --bg-sidebar: #eeeeee;
+            --bg-layer: #ffffff;
+            --bg-card: rgba(255, 255, 255, 0.85);
+            --bg-card-hover: rgba(255, 255, 255, 1.0);
+            --bg-control: rgba(0, 0, 0, 0.035);
+            --bg-control-hover: rgba(0, 0, 0, 0.065);
+            --bg-topbar: rgba(243, 243, 243, 0.88);
+            --bg-dialog: #ffffff;
+            --border-subtle: rgba(0, 0, 0, 0.075);
+            --border-strong: rgba(0, 0, 0, 0.16);
+            --text-primary: #1a1a1a;
+            --text-secondary: #5c5c5c;
+            --text-muted: #757575;
+            --accent: #0067c0;
+            --accent-solid: #0067c0;
+            --accent-hover: #1975c5;
+            --accent-text: #ffffff;
+            --accent-tint: rgba(0, 103, 192, 0.10);
+            --green: #0f7b0f;
+            --green-bg: rgba(15, 123, 15, 0.10);
+            --amber: #9d5d00;
+            --amber-bg: rgba(157, 93, 0, 0.10);
+            --red: #c42b1c;
+            --red-solid: #c42b1c;
+            --red-bg: rgba(196, 43, 28, 0.10);
+            --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --shadow-dialog: 0 20px 44px rgba(0, 0, 0, 0.22);
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         body {
-            background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 45%),
-                        radial-gradient(circle at bottom left, rgba(34, 211, 238, 0.06), transparent 40%),
-                        var(--bg-base);
+            background: var(--bg-mica);
             color: var(--text-primary);
             height: 100vh;
             overflow: hidden;
@@ -47,75 +88,82 @@
             user-select: none;
         }
 
+        /* Windows 11 NavigationView Sidebar */
         .sidebar {
-            width: 262px;
+            width: 256px;
             background: var(--bg-sidebar);
             border-right: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
-            padding: 22px 14px;
+            padding: 16px 10px 14px 10px;
             flex-shrink: 0;
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 4px 10px 22px 10px;
+            gap: 11px;
+            padding: 6px 10px 16px 10px;
             border-bottom: 1px solid var(--border-subtle);
-            margin-bottom: 18px;
+            margin-bottom: 12px;
         }
 
-        .brand-icon {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #3b82f6, #06b6d4);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 14px var(--accent-glow);
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 7px;
             flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(0, 120, 212, 0.35);
         }
 
-        .brand-text h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
-        .brand-text span { font-size: 11px; color: var(--text-secondary); }
+        .brand-text h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; line-height: 1.2; }
+        .brand-text span { font-size: 11px; color: var(--text-muted); }
 
-        .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+        .nav-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 
         .nav-item {
+            position: relative;
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 11px 14px;
+            padding: 9px 12px 9px 14px;
             border-radius: var(--radius-md);
             background: transparent;
             border: 1px solid transparent;
             color: var(--text-secondary);
             font-size: 13.5px;
-            font-weight: 500;
+            font-weight: 400;
             cursor: pointer;
             text-align: left;
-            transition: all 0.16s ease;
+            transition: background 0.12s ease, color 0.12s ease;
         }
 
-        .nav-item svg { width: 18px; height: 18px; opacity: 0.78; flex-shrink: 0; }
-        .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .nav-item svg { width: 17px; height: 17px; opacity: 0.85; flex-shrink: 0; }
+        .nav-item:hover { background: var(--bg-control); color: var(--text-primary); }
         .nav-item.active {
-            background: rgba(59, 130, 246, 0.14);
-            border-color: rgba(59, 130, 246, 0.3);
-            color: #ffffff;
+            background: var(--bg-control-hover);
+            color: var(--text-primary);
             font-weight: 600;
         }
-        .nav-item.active svg { color: var(--cyan); opacity: 1; }
+        .nav-item.active::before {
+            content: "";
+            position: absolute;
+            left: 2px;
+            top: 9px;
+            bottom: 9px;
+            width: 3px;
+            border-radius: 999px;
+            background: var(--accent);
+        }
+        .nav-item.active svg { color: var(--accent); opacity: 1; }
 
         .sidebar-footer {
             border-top: 1px solid var(--border-subtle);
-            padding-top: 14px;
-            margin-top: 12px;
+            padding-top: 10px;
+            margin-top: 10px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 6px;
         }
 
         .privilege-pill {
@@ -123,260 +171,401 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            padding: 9px 12px;
-            border-radius: var(--radius-sm);
+            padding: 8px 10px;
+            border-radius: var(--radius-md);
             font-size: 12px;
             font-weight: 500;
-            background: var(--bg-surface);
+            background: var(--bg-card);
             border: 1px solid var(--border-subtle);
         }
 
         .privilege-left { display: flex; align-items: center; gap: 8px; }
-
         .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-        .dot-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
-        .dot-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+        .dot-green { background: var(--green); }
+        .dot-amber { background: var(--amber); }
 
         .elevate-link {
-            background: rgba(245, 158, 11, 0.16);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            color: #fbbf24;
+            background: var(--amber-bg);
+            border: 1px solid rgba(252, 225, 0, 0.35);
+            color: var(--amber);
             font-size: 11px;
             font-weight: 600;
-            padding: 3px 8px;
-            border-radius: 6px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
             cursor: pointer;
         }
-        .elevate-link:hover { background: rgba(245, 158, 11, 0.28); }
+        .elevate-link:hover { filter: brightness(1.1); }
 
-        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .theme-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 7px 10px;
+            border-radius: var(--radius-md);
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.12s;
+        }
+        .theme-btn:hover { background: var(--bg-control); color: var(--text-primary); }
+
+        /* Main Area */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-mica); }
 
         .topbar {
-            padding: 20px 28px 16px 28px;
+            padding: 18px 26px 14px 26px;
             border-bottom: 1px solid var(--border-subtle);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: rgba(11, 14, 20, 0.6);
-            backdrop-filter: blur(12px);
+            background: var(--bg-topbar);
+            backdrop-filter: blur(16px);
         }
 
-        .topbar-title h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
-        .topbar-title p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+        .topbar-title h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.2px; }
+        .topbar-title p { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
 
-        .live-metrics {
-            display: flex;
-            gap: 14px;
-            align-items: center;
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
+        .live-metrics { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--text-secondary); }
         .metric-chip {
-            background: var(--bg-surface);
+            background: var(--bg-card);
             border: 1px solid var(--border-subtle);
-            padding: 6px 12px;
-            border-radius: 999px;
+            padding: 5px 11px;
+            border-radius: var(--radius-md);
             display: flex;
             align-items: center;
             gap: 6px;
         }
-        .metric-chip strong { color: var(--text-primary); font-family: Consolas, monospace; }
+        .metric-chip strong { color: var(--text-primary); font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; }
 
-        .content-scroll { flex: 1; overflow-y: auto; padding: 22px 28px 32px 28px; }
+        .content-scroll { flex: 1; overflow-y: auto; padding: 20px 26px 28px 26px; }
         .content-scroll::-webkit-scrollbar { width: 8px; }
-        .content-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 4px; }
+        .content-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
 
+        /* Hardware Overview Cards */
         .hw-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 14px;
-            margin-bottom: 24px;
+            gap: 12px;
+            margin-bottom: 20px;
         }
 
         .hw-card {
-            background: var(--bg-surface);
+            background: var(--bg-card);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-lg);
-            padding: 15px 16px;
-            backdrop-filter: blur(10px);
-            transition: border-color 0.2s;
+            padding: 13px 15px;
+            box-shadow: var(--shadow-card);
+            transition: background 0.15s, border-color 0.15s;
         }
-        .hw-card:hover { border-color: var(--border-strong); }
-        .hw-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
-        .hw-val { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .hw-sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hw-card:hover { background: var(--bg-card-hover); border-color: var(--border-strong); }
+        .hw-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 5px; }
+        .hw-val { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hw-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .view-pane { display: none; animation: fadeIn 0.18s ease; }
+        .view-pane { display: none; animation: fadeIn 0.14s ease; }
         .view-pane.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
+        /* Fluent Buttons */
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 7px;
-            padding: 8px 14px;
+            padding: 7px 14px;
             border-radius: var(--radius-sm);
             font-size: 13px;
             font-weight: 500;
             cursor: pointer;
             border: 1px solid var(--border-strong);
-            background: rgba(255, 255, 255, 0.04);
+            border-bottom-color: var(--border-strong);
+            background: var(--bg-control);
             color: var(--text-primary);
-            transition: all 0.15s ease;
+            transition: background 0.12s ease, border-color 0.12s ease;
         }
-        .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.22); }
+        .btn:hover:not(:disabled) { background: var(--bg-control-hover); }
         .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        .btn-primary { background: linear-gradient(135deg, #2563eb, #0284c7); border-color: rgba(255, 255, 255, 0.12); color: #ffffff; }
-        .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #3b82f6, #0ea5e9); box-shadow: 0 4px 14px var(--accent-glow); }
+        .btn-primary {
+            background: var(--accent-solid);
+            border-color: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+        }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 
-        .btn-clean { background: rgba(34, 211, 238, 0.12); border-color: rgba(34, 211, 238, 0.35); color: var(--cyan); padding: 6px 12px; font-size: 12.5px; }
-        .btn-clean:hover:not(:disabled) { background: rgba(34, 211, 238, 0.22); border-color: var(--cyan); }
+        .btn-clean {
+            background: var(--accent-tint);
+            border-color: rgba(96, 205, 255, 0.35);
+            color: var(--accent);
+            padding: 5px 12px;
+            font-size: 12.5px;
+        }
+        .btn-clean:hover:not(:disabled) { background: var(--accent-solid); color: #ffffff; border-color: var(--accent-solid); }
 
-        .btn-danger { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; padding: 6px 12px; font-size: 12.5px; }
-        .btn-danger:hover:not(:disabled) { background: var(--red); color: #fff; }
+        .btn-danger {
+            background: var(--red-bg);
+            border-color: rgba(196, 43, 28, 0.35);
+            color: var(--red);
+            padding: 5px 12px;
+            font-size: 12.5px;
+        }
+        .btn-danger:hover:not(:disabled) { background: var(--red-solid); color: #ffffff; border-color: var(--red-solid); }
 
-        .cleaner-banner {
-            background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(59, 130, 246, 0.07));
-            border: 1px solid rgba(34, 211, 238, 0.25);
+        /* WinUI Banner Card */
+        .fluent-banner {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
             border-radius: var(--radius-lg);
-            padding: 20px 24px;
-            margin-bottom: 18px;
+            padding: 18px 20px;
+            margin-bottom: 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 16px;
+            box-shadow: var(--shadow-card);
         }
-        .cleaner-banner h3 { font-size: 24px; font-weight: 700; color: var(--cyan); }
-        .cleaner-banner p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
-        .banner-actions { display: flex; gap: 10px; flex-shrink: 0; }
+        .fluent-banner h3 { font-size: 20px; font-weight: 600; color: var(--accent); }
+        .fluent-banner p { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+        .banner-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
-        .panel { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
 
         table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
-        th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); background: rgba(255, 255, 255, 0.02); }
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+        th { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); background: var(--bg-control); }
         tr:last-child td { border-bottom: none; }
-        tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+        tbody tr:hover { background: var(--bg-card-hover); }
 
-        .item-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
-        .item-desc { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
-        .item-path { font-size: 11px; font-family: Consolas, "Cascadia Code", monospace; color: #60a5fa; margin-top: 4px; opacity: 0.9; }
+        .item-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+        .item-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+        .item-path { font-size: 11px; font-family: "Cascadia Code", Consolas, monospace; color: var(--accent); margin-top: 3px; opacity: 0.9; }
 
-        .size-pill { font-family: Consolas, monospace; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(34, 211, 238, 0.1); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.2); display: inline-block; }
-        .size-zero { background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border-color: var(--border-subtle); }
+        .size-pill {
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: var(--radius-sm);
+            background: var(--accent-tint);
+            color: var(--accent);
+            border: 1px solid rgba(96, 205, 255, 0.25);
+            display: inline-block;
+        }
+        .size-zero { background: var(--bg-control); color: var(--text-muted); border-color: var(--border-subtle); }
 
-        .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
-        .badge-green { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-        .badge-muted { background: rgba(148, 163, 184, 0.12); color: var(--text-secondary); border: 1px solid rgba(148, 163, 184, 0.2); }
-        .badge-amber { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-        .badge-red { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-sm); }
+        .badge-green { background: var(--green-bg); color: var(--green); }
+        .badge-muted { background: var(--bg-control); color: var(--text-muted); }
+        .badge-amber { background: var(--amber-bg); color: var(--amber); }
+        .badge-red { background: var(--red-bg); color: var(--red); }
 
-        input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--cyan); cursor: pointer; }
+        input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent-solid); cursor: pointer; }
 
         .toolbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
-            margin-bottom: 16px;
+            gap: 10px;
+            margin-bottom: 14px;
             flex-wrap: wrap;
         }
 
-        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
         .filter-pill {
-            padding: 6px 14px;
-            border-radius: 999px;
+            padding: 5px 12px;
+            border-radius: var(--radius-sm);
             font-size: 12.5px;
             font-weight: 500;
-            background: var(--bg-surface);
+            background: var(--bg-card);
             border: 1px solid var(--border-subtle);
             color: var(--text-secondary);
             cursor: pointer;
-            transition: all 0.15s;
+            transition: all 0.12s;
         }
-        .filter-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
-        .filter-pill.active { background: rgba(59, 130, 246, 0.18); border-color: var(--accent); color: #ffffff; }
+        .filter-pill:hover { color: var(--text-primary); background: var(--bg-control-hover); }
+        .filter-pill.active { background: var(--accent-solid); border-color: var(--accent-solid); color: #ffffff; }
 
         .search-input {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            border-bottom: 2px solid var(--border-strong);
             color: var(--text-primary);
-            padding: 7px 13px;
-            border-radius: 999px;
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
             font-size: 13px;
-            width: 240px;
+            width: 220px;
             outline: none;
             transition: border-color 0.15s;
         }
-        .search-input:focus { border-color: var(--accent); }
+        .search-input:focus { border-bottom-color: var(--accent); }
         .search-input::placeholder { color: var(--text-muted); }
 
-        .switch { position: relative; display: inline-block; width: 42px; height: 23px; }
+        /* Authentic WinUI 3 ToggleSwitch */
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
         .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; inset: 0; background-color: rgba(255, 255, 255, 0.12); transition: .2s; border-radius: 999px; border: 1px solid var(--border-strong); }
-        .slider:before { position: absolute; content: ""; height: 17px; width: 17px; left: 2px; bottom: 2px; background-color: #e2e8f0; transition: .2s; border-radius: 50%; }
-        input:checked + .slider { background-color: var(--green); border-color: var(--green); }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: transparent;
+            transition: .18s;
+            border-radius: 999px;
+            border: 1.5px solid var(--text-muted);
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 2.5px;
+            background-color: var(--text-secondary);
+            transition: .18s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--accent-solid); border-color: var(--accent-solid); }
         input:checked + .slider:before { transform: translateX(19px); background-color: #ffffff; }
+        input:disabled + .slider { opacity: 0.45; cursor: not-allowed; }
 
+        /* System Tools Grid */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .tool-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .tool-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+        .tool-card p { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+
+        .power-plan-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+        .power-plan-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            background: var(--bg-control);
+            border: 1px solid var(--border-subtle);
+            font-size: 13px;
+        }
+        .power-plan-item.active-plan { border-color: var(--accent); background: var(--accent-tint); }
+
+        .drive-bar-bg {
+            width: 100%;
+            height: 7px;
+            background: var(--bg-control);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .drive-bar-fill { height: 100%; background: var(--accent-solid); border-radius: 999px; transition: width 0.3s ease; }
+
+        /* WinUI InfoBar Toast */
         .toast {
             position: fixed;
-            bottom: 24px;
-            right: 24px;
-            background: #1e293b;
+            bottom: 20px;
+            right: 22px;
+            background: var(--bg-dialog);
             border: 1px solid var(--border-strong);
             color: var(--text-primary);
-            padding: 12px 18px;
+            padding: 11px 16px;
             border-radius: var(--radius-md);
             font-size: 13px;
             font-weight: 500;
             display: none;
             align-items: center;
             gap: 10px;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            box-shadow: var(--shadow-dialog);
             z-index: 200;
         }
+
+        /* WinUI ContentDialog */
+        .dialog-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.48);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+        }
+        .dialog-box {
+            width: 420px;
+            max-width: 92vw;
+            background: var(--bg-dialog);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 22px 24px 18px 24px;
+            box-shadow: var(--shadow-dialog);
+        }
+        .dialog-box h3 { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+        .dialog-box p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px; }
+        .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
     </style>
 </head>
 <body>
     <aside class="sidebar">
         <div class="brand">
-            <div class="brand-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
-                </svg>
-            </div>
+            <img src="/logo.svg" alt="WinOpt" class="brand-logo">
             <div class="brand-text">
                 <h1>WinOpt</h1>
-                <span id="app-version">v0.2.0 • Hardware-Aware</span>
+                <span id="app-version">v0.2.0 • Windows Optimizer</span>
             </div>
         </div>
 
         <nav class="nav-list">
             <button class="nav-item active" onclick="switchView('cleaner', this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 Junk &amp; Temp Cleaner
             </button>
             <button class="nav-item" onclick="switchView('tweaks', this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                 System Tweaks
             </button>
+            <button class="nav-item" onclick="switchView('tools', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                System Tools &amp; Boost
+            </button>
             <button class="nav-item" onclick="switchView('debloat', this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                 App Debloater
             </button>
             <button class="nav-item" onclick="switchView('startup', this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 Startup Apps
             </button>
             <button class="nav-item" onclick="switchView('history', this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                 Backup &amp; Rollback
             </button>
         </nav>
 
         <div class="sidebar-footer">
+            <button class="theme-btn" onclick="toggleTheme()">
+                <span id="theme-label">Appearance: Dark Mica</span>
+                <span style="font-size: 11px; color: var(--accent);">Switch</span>
+            </button>
             <div class="privilege-pill" id="admin-pill">
                 <div class="privilege-left">
                     <span class="dot dot-amber" id="admin-dot"></span>
@@ -425,14 +614,14 @@
 
             <!-- View 1: Junk & Temp Cleaner -->
             <section class="view-pane active" id="view-cleaner">
-                <div class="cleaner-banner">
+                <div class="fluent-banner">
                     <div>
                         <h3 id="total-junk-display">Scanning...</h3>
                         <p id="total-junk-desc">Analyzing %TEMP%, C:\Windows\Temp, browser caches, and shader caches.</p>
                     </div>
                     <div class="banner-actions">
-                        <button class="btn" onclick="scanJunk()">Refresh Scan</button>
-                        <button class="btn btn-primary" onclick="cleanSelectedJunk()">Clean Selected</button>
+                        <button class="btn" id="btn-refresh-junk" onclick="scanJunk()">Refresh Scan</button>
+                        <button class="btn btn-primary" id="btn-clean-selected" onclick="cleanSelectedJunk()">Clean Selected</button>
                     </div>
                 </div>
 
@@ -442,13 +631,13 @@
                             <tr>
                                 <th style="width: 42px;"><input type="checkbox" id="select-all-junk" checked onchange="toggleAllJunk(this)"></th>
                                 <th>Junk Category &amp; Location</th>
-                                <th style="width: 110px;">Files</th>
-                                <th style="width: 120px;">Size</th>
-                                <th style="width: 110px; text-align: right;">Action</th>
+                                <th style="width: 100px;">Files</th>
+                                <th style="width: 115px;">Size</th>
+                                <th style="width: 100px; text-align: right;">Action</th>
                             </tr>
                         </thead>
                         <tbody id="cleaner-tbody">
-                            <tr><td colspan="5" style="text-align: center; color: var(--text-secondary);">Scanning directories...</td></tr>
+                            <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Scanning directories...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -464,7 +653,10 @@
                         <button class="filter-pill" onclick="filterTweaks('Startup Optimization', this)">Startup</button>
                         <button class="filter-pill" onclick="filterTweaks('Hardware Performance', this)">Performance</button>
                     </div>
-                    <input type="text" class="search-input" placeholder="Search tweaks..." oninput="tweakSearch = this.value.toLowerCase(); renderTweaks();">
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="text" class="search-input" placeholder="Search tweaks..." oninput="tweakSearch = this.value.toLowerCase(); renderTweaks();">
+                        <button class="btn btn-primary" id="btn-safe-preset" onclick="applySafePreset()">Apply Safe Preset</button>
+                    </div>
                 </div>
 
                 <div class="panel">
@@ -472,28 +664,61 @@
                         <thead>
                             <tr>
                                 <th>Optimization &amp; Impact</th>
-                                <th style="width: 170px;">Category</th>
-                                <th style="width: 120px;">Status</th>
-                                <th style="width: 90px; text-align: right;">Enable</th>
+                                <th style="width: 165px;">Category</th>
+                                <th style="width: 115px;">Status</th>
+                                <th style="width: 85px; text-align: right;">Enable</th>
                             </tr>
                         </thead>
                         <tbody id="tweaks-tbody">
-                            <tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Loading tweaks...</td></tr>
+                            <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Loading tweaks...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </section>
 
-            <!-- View 3: UWP Debloater -->
+            <!-- View 3: System Tools & Boost -->
+            <section class="view-pane" id="view-tools">
+                <div class="tools-grid">
+                    <div class="tool-card">
+                        <div>
+                            <h4>RAM Working Set &amp; DNS Boost</h4>
+                            <p>Flushes the Windows DNS resolver cache (<code>ipconfig /flushdns</code>) and trims idle process working sets via Win32 <code>EmptyWorkingSet</code> without terminating apps.</p>
+                            <div id="boost-result-box" style="margin-top: 10px; font-size: 12.5px; color: var(--accent); display: none;"></div>
+                        </div>
+                        <div>
+                            <button class="btn btn-primary" id="btn-boost-now" onclick="boostSystem(this)">Flush RAM &amp; DNS Now</button>
+                        </div>
+                    </div>
+
+                    <div class="tool-card">
+                        <div>
+                            <h4>Windows Power Plan</h4>
+                            <p>Switch active Windows power scheme to balance battery life on laptops or maximize boost clocks on desktops.</p>
+                        </div>
+                        <div class="power-plan-list" id="power-plans-list">
+                            <div style="font-size: 12.5px; color: var(--text-muted);">Loading power plans...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel" style="padding: 16px 20px;">
+                    <div style="font-size: 14px; font-weight: 600; margin-bottom: 12px;">Detected Storage Volumes</div>
+                    <div id="drives-overview" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+                        <div style="font-size: 12.5px; color: var(--text-muted);">Loading drives...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View 4: UWP Debloater -->
             <section class="view-pane" id="view-debloat">
-                <div class="cleaner-banner" style="border-color: rgba(59, 130, 246, 0.25);">
+                <div class="fluent-banner">
                     <div>
-                        <h3 style="color: var(--text-primary); font-size: 18px;">Pre-installed Bloatware Scanner</h3>
+                        <h3 style="color: var(--text-primary); font-size: 17px;">Pre-installed Bloatware Scanner</h3>
                         <p>Safely removes sponsored UWP apps individually or in batch while protecting Microsoft Store and core runtimes.</p>
                     </div>
                     <div class="banner-actions">
                         <button class="btn" onclick="loadBloatware()">Rescan</button>
-                        <button class="btn btn-primary" onclick="purgeBloatware()">Purge All Detected</button>
+                        <button class="btn btn-primary" id="btn-purge-bloat" onclick="purgeBloatware()">Purge All Detected</button>
                     </div>
                 </div>
                 <div class="panel">
@@ -502,21 +727,21 @@
                             <tr>
                                 <th>Application</th>
                                 <th>Description</th>
-                                <th style="width: 120px;">Status</th>
-                                <th style="width: 110px; text-align: right;">Action</th>
+                                <th style="width: 115px;">Status</th>
+                                <th style="width: 105px; text-align: right;">Action</th>
                             </tr>
                         </thead>
                         <tbody id="debloat-tbody">
-                            <tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Scanning packages...</td></tr>
+                            <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Scanning packages...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </section>
 
-            <!-- View 4: Startup Apps -->
+            <!-- View 5: Startup Apps -->
             <section class="view-pane" id="view-startup">
                 <div class="toolbar">
-                    <div style="font-size: 13px; color: var(--text-secondary);">Toggle autostart programs non-destructively (synced with Windows Task Manager).</div>
+                    <div style="font-size: 12.5px; color: var(--text-muted);">Toggle autostart programs non-destructively (synced with Windows Task Manager).</div>
                     <button class="btn" onclick="loadStartup()">Refresh</button>
                 </div>
                 <div class="panel">
@@ -524,27 +749,27 @@
                         <thead>
                             <tr>
                                 <th>Application &amp; Command</th>
-                                <th style="width: 160px;">Source</th>
-                                <th style="width: 110px;">Status</th>
-                                <th style="width: 90px; text-align: right;">Enable</th>
+                                <th style="width: 155px;">Source</th>
+                                <th style="width: 105px;">Status</th>
+                                <th style="width: 85px; text-align: right;">Enable</th>
                             </tr>
                         </thead>
                         <tbody id="startup-tbody">
-                            <tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Reading startup entries...</td></tr>
+                            <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Reading startup entries...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </section>
 
-            <!-- View 5: Backup & Rollback -->
+            <!-- View 6: Backup & Rollback -->
             <section class="view-pane" id="view-history">
-                <div class="cleaner-banner" style="border-color: rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.05);">
+                <div class="fluent-banner">
                     <div>
-                        <h3 style="color: #fca5a5; font-size: 18px;">Transactional State Backups</h3>
+                        <h3 style="color: var(--red); font-size: 17px;">Transactional State Backups</h3>
                         <p>Every registry &amp; service change is snapshotted before applying so you can revert individually or all at once.</p>
                     </div>
                     <div class="banner-actions">
-                        <button class="btn btn-danger" onclick="rollbackAll()">Rollback All Changes</button>
+                        <button class="btn btn-danger" onclick="rollbackAll(this)">Rollback All Changes</button>
                     </div>
                 </div>
                 <div class="panel">
@@ -552,13 +777,13 @@
                         <thead>
                             <tr>
                                 <th>Tweak / Session</th>
-                                <th style="width: 210px;">Timestamp</th>
-                                <th style="width: 120px;">Snapshots</th>
-                                <th style="width: 110px; text-align: right;">Action</th>
+                                <th style="width: 205px;">Timestamp</th>
+                                <th style="width: 115px;">Snapshots</th>
+                                <th style="width: 100px; text-align: right;">Action</th>
                             </tr>
                         </thead>
                         <tbody id="history-tbody">
-                            <tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Loading backup history...</td></tr>
+                            <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Loading backup history...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -568,23 +793,75 @@
 
     <div class="toast" id="toast"></div>
 
+    <!-- WinUI ContentDialog -->
+    <div class="dialog-backdrop" id="fluent-dialog">
+        <div class="dialog-box">
+            <h3 id="dialog-title">Confirm Action</h3>
+            <p id="dialog-message"></p>
+            <div class="dialog-actions">
+                <button class="btn" id="dialog-cancel">Cancel</button>
+                <button class="btn btn-primary" id="dialog-confirm">Continue</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let allTweaks = [];
         let currentFilter = 'All';
         let tweakSearch = '';
         let junkData = [];
+        let cachedProfile = null;
 
         const viewMeta = {
             cleaner: { title: 'Junk & Temp Cleaner', subtitle: 'Inspect and clean temporary directories, shader caches, and update leftovers individually or in batch.' },
-            tweaks: { title: 'Hardware-Aware System Tweaks', subtitle: 'Fine-tuned privacy, ad removal, and performance settings adapted to your hardware profile.' },
-            debloat: { title: 'UWP App Debloater', subtitle: 'Remove pre-installed promotional apps without breaking Microsoft Store dependencies.' },
+            tweaks: { title: 'System Tweaks', subtitle: 'Fine-tuned privacy, ad removal, and performance settings adapted to your hardware profile.' },
+            tools: { title: 'System Tools & Boost', subtitle: 'Trim process memory, flush DNS resolver cache, manage Windows power plans, and inspect storage volumes.' },
+            debloat: { title: 'App Debloater', subtitle: 'Remove pre-installed promotional apps without breaking Microsoft Store dependencies.' },
             startup: { title: 'Startup Apps', subtitle: 'Enable or disable programs registered to launch automatically at Windows logon.' },
-            history: { title: 'Backup & Rollback History', subtitle: 'Inspect saved registry and service snapshots and restore previous system states.' }
+            history: { title: 'Backup & Rollback', subtitle: 'Inspect saved registry and service snapshots and restore previous system states.' }
         };
 
         window.addEventListener('beforeunload', () => {
             navigator.sendBeacon('/api/shutdown');
         });
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('winopt_theme', theme);
+            const lbl = document.getElementById('theme-label');
+            if (lbl) lbl.innerText = theme === 'light' ? 'Appearance: Light Mica' : 'Appearance: Dark Mica';
+        }
+
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+        }
+
+        function showDialog(title, message, danger = false) {
+            return new Promise(resolve => {
+                const bd = document.getElementById('fluent-dialog');
+                const btnOk = document.getElementById('dialog-confirm');
+                const btnCancel = document.getElementById('dialog-cancel');
+                document.getElementById('dialog-title').innerText = title;
+                document.getElementById('dialog-message').innerText = message;
+                btnOk.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+                bd.style.display = 'flex';
+                const onKey = (e) => { if (e.key === 'Escape') cleanup(false); };
+                const onBackdrop = (e) => { if (e.target === bd) cleanup(false); };
+                const cleanup = (val) => {
+                    bd.style.display = 'none';
+                    btnOk.onclick = null;
+                    btnCancel.onclick = null;
+                    bd.removeEventListener('click', onBackdrop);
+                    document.removeEventListener('keydown', onKey);
+                    resolve(val);
+                };
+                btnOk.onclick = () => cleanup(true);
+                btnCancel.onclick = () => cleanup(false);
+                bd.addEventListener('click', onBackdrop);
+                document.addEventListener('keydown', onKey);
+            });
+        }
 
         function esc(str) {
             return String(str ?? '')
@@ -597,11 +874,11 @@
 
         function showToast(msg, type = 'success') {
             const toast = document.getElementById('toast');
-            const color = type === 'error' ? '#ef4444' : '#10b981';
-            toast.innerHTML = `<span class="dot" style="background:${color};box-shadow:0 0 8px ${color}"></span><span>${esc(msg)}</span>`;
+            const color = type === 'error' ? 'var(--red)' : 'var(--green)';
+            toast.innerHTML = `<span class="dot" style="background:${color}"></span><span>${esc(msg)}</span>`;
             toast.style.display = 'flex';
             clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3500);
+            window._toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3600);
         }
 
         function formatBytes(bytes) {
@@ -622,6 +899,7 @@
 
             if (viewId === 'cleaner') scanJunk();
             if (viewId === 'tweaks') loadTweaks();
+            if (viewId === 'tools') loadToolsView();
             if (viewId === 'debloat') loadBloatware();
             if (viewId === 'startup') loadStartup();
             if (viewId === 'history') loadHistory();
@@ -631,7 +909,7 @@
             try {
                 const res = await fetch('/api/meta');
                 const meta = await res.json();
-                document.getElementById('app-version').innerText = `v${meta.version} • Hardware-Aware`;
+                document.getElementById('app-version').innerText = `v${meta.version} • Windows Optimizer`;
                 const dot = document.getElementById('admin-dot');
                 const txt = document.getElementById('admin-text');
                 const btn = document.getElementById('elevate-btn');
@@ -661,6 +939,7 @@
             try {
                 const res = await fetch('/api/profile');
                 const p = await res.json();
+                cachedProfile = p;
                 document.getElementById('hw-os').innerText = p.os.name;
                 document.getElementById('hw-build').innerText = `Build ${p.os.build} • ${p.os.arch}`;
                 document.getElementById('hw-cpu').innerText = p.cpu.name;
@@ -676,7 +955,34 @@
                     document.getElementById('hw-storage').innerText = 'No local drives detected';
                     document.getElementById('hw-trim').innerText = `${p.chassis_type} (${p.power_state})`;
                 }
+                renderDrivesOverview();
             } catch (e) { console.error(e); }
+        }
+
+        function renderDrivesOverview() {
+            const container = document.getElementById('drives-overview');
+            if (!container || !cachedProfile) return;
+            if (!cachedProfile.drives || cachedProfile.drives.length === 0) {
+                container.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);">No local drives detected.</div>';
+                return;
+            }
+            container.innerHTML = cachedProfile.drives.map(d => {
+                const used = Math.max(0, d.total_gb - d.free_gb);
+                const pct = d.total_gb > 0 ? Math.min(100, Math.round((used / d.total_gb) * 100)) : 0;
+                return `
+                    <div style="background:var(--bg-control);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:12px 14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="font-size:13.5px;">${esc(d.drive_letter)} ${d.label ? '(' + esc(d.label) + ')' : ''}</strong>
+                            <span class="badge ${d.trim_enabled ? 'badge-green' : 'badge-muted'}">${esc(d.storage_type)}</span>
+                        </div>
+                        <div class="drive-bar-bg"><div class="drive-bar-fill" style="width:${pct}%"></div></div>
+                        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);margin-top:6px;">
+                            <span>${used} GB used of ${d.total_gb} GB</span>
+                            <span>${d.free_gb} GB free</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         async function refreshLiveMetrics() {
@@ -688,8 +994,82 @@
             } catch (e) {}
         }
 
+        async function loadToolsView() {
+            renderDrivesOverview();
+            const listEl = document.getElementById('power-plans-list');
+            try {
+                const res = await fetch('/api/power-plans');
+                const plans = await res.json();
+                if (!plans || plans.length === 0) {
+                    listEl.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);">No power plans returned by powercfg.</div>';
+                    return;
+                }
+                listEl.innerHTML = plans.map(p => `
+                    <div class="power-plan-item ${p.is_active ? 'active-plan' : ''}">
+                        <div>
+                            <strong>${esc(p.name)}</strong>
+                            ${p.is_active ? '<span class="badge badge-green" style="margin-left:8px;">Active</span>' : ''}
+                        </div>
+                        <button class="btn" ${p.is_active ? 'disabled' : ''} onclick="setPowerPlan('${esc(p.guid)}', this)">
+                            ${p.is_active ? 'Selected' : 'Activate'}
+                        </button>
+                    </div>
+                `).join('');
+            } catch (e) {
+                listEl.innerHTML = '<div style="font-size:12.5px;color:var(--red);">Failed to query power plans.</div>';
+            }
+        }
+
+        async function setPowerPlan(guid, btn) {
+            btn.disabled = true;
+            btn.innerText = 'Applying...';
+            try {
+                const res = await fetch('/api/power-plan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ guid })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(data.message || 'Power plan updated.');
+                    loadToolsView();
+                } else {
+                    showToast(data.message || 'Failed to change power plan', 'error');
+                    btn.disabled = false;
+                    btn.innerText = 'Activate';
+                }
+            } catch (e) {
+                showToast('Failed to change power plan', 'error');
+                btn.disabled = false;
+                btn.innerText = 'Activate';
+            }
+        }
+
+        async function boostSystem(btn) {
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Boosting...';
+            const box = document.getElementById('boost-result-box');
+            try {
+                const res = await fetch('/api/boost', { method: 'POST' });
+                const data = await res.json();
+                box.style.display = 'block';
+                box.style.color = data.dns_flushed === false ? 'var(--amber)' : 'var(--accent)';
+                box.innerText = data.message || 'RAM & DNS boost complete.';
+                showToast(data.message || 'RAM & DNS boost complete.', data.dns_flushed === false ? 'error' : 'success');
+                refreshLiveMetrics();
+            } catch (e) {
+                showToast('Boost failed', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = orig;
+            }
+        }
+
         async function scanJunk() {
             const tbody = document.getElementById('cleaner-tbody');
+            const refreshBtn = document.getElementById('btn-refresh-junk');
+            if (refreshBtn) refreshBtn.disabled = true;
             try {
                 const res = await fetch('/api/junk-scan');
                 junkData = await res.json();
@@ -724,7 +1104,11 @@
 
                 document.getElementById('total-junk-display').innerText = `${formatBytes(totalBytes)} Cleanable`;
                 document.getElementById('total-junk-desc').innerText = `Found ${totalFiles.toLocaleString()} temporary and cached files across ${junkData.filter(x => x.is_available).length} active locations.`;
-            } catch (e) { console.error(e); }
+            } catch (e) {
+                console.error(e);
+            } finally {
+                if (refreshBtn) refreshBtn.disabled = false;
+            }
         }
 
         function syncSelectAllJunk() {
@@ -746,6 +1130,12 @@
             try {
                 const res = await fetch('/api/junk-clean?id=' + encodeURIComponent(id), { method: 'POST' });
                 const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.message || 'Failed to clean category', 'error');
+                    btn.disabled = false;
+                    btn.innerText = origText;
+                    return;
+                }
                 showToast(`Cleaned ${formatBytes(data.total_freed_bytes)} (${data.files_deleted} files removed).`);
                 await scanJunk();
             } catch (e) {
@@ -761,7 +1151,10 @@
                 showToast('Select at least one junk category to clean.', 'error');
                 return;
             }
-            showToast(`Cleaning ${ids.length} selected categories...`);
+            const btn = document.getElementById('btn-clean-selected');
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Cleaning...';
             try {
                 const res = await fetch('/api/junk-clean', {
                     method: 'POST',
@@ -769,9 +1162,18 @@
                     body: JSON.stringify({ ids })
                 });
                 const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.message || 'Error cleaning selected categories', 'error');
+                    return;
+                }
                 showToast(`Cleaned ${formatBytes(data.total_freed_bytes)} across ${data.files_deleted} files.`);
                 await scanJunk();
-            } catch (e) { showToast('Error cleaning selected categories', 'error'); }
+            } catch (e) {
+                showToast('Error cleaning selected categories', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = orig;
+            }
         }
 
         async function loadTweaks() {
@@ -780,6 +1182,33 @@
                 allTweaks = await res.json();
                 renderTweaks();
             } catch (e) { console.error(e); }
+        }
+
+        async function applySafePreset() {
+            const ok = await showDialog(
+                'Apply Safe Optimization Preset',
+                'Apply all hardware-applicable safe tweaks? WinOpt will snapshot every modified registry key and service for full rollback.'
+            );
+            if (!ok) return;
+            const btn = document.getElementById('btn-safe-preset');
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Applying...';
+            try {
+                const res = await fetch('/api/apply-safe-preset', { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(`Applied ${data.count} hardware-aware optimization(s).`);
+                    await loadTweaks();
+                } else {
+                    showToast(data.message || 'Preset failed (may require Administrator)', 'error');
+                }
+            } catch (e) {
+                showToast('Failed to apply safe preset', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = orig;
+            }
         }
 
         function filterTweaks(category, btn) {
@@ -800,7 +1229,7 @@
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">No tweaks match your filter.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No tweaks match your filter.</td></tr>';
                 return;
             }
 
@@ -821,7 +1250,7 @@
                         <div class="item-title">${esc(t.name)}</div>
                         <div class="item-desc">${esc(t.description)}</div>
                     </td>
-                    <td style="font-size: 13px; color: var(--text-secondary);">${esc(t.category)}</td>
+                    <td style="font-size: 12.5px; color: var(--text-secondary);">${esc(t.category)}</td>
                     <td>${statusBadge}</td>
                     <td style="text-align: right;">${control}</td>
                 `;
@@ -830,6 +1259,7 @@
         }
 
         async function toggleTweak(id, checkbox) {
+            checkbox.disabled = true;
             const endpoint = checkbox.checked ? '/api/apply-tweak?id=' : '/api/revert-tweak?id=';
             try {
                 const res = await fetch(endpoint + encodeURIComponent(id), { method: 'POST' });
@@ -840,16 +1270,18 @@
                     const err = await res.json().catch(() => ({}));
                     showToast(err.message || 'Requires Administrator privileges', 'error');
                     checkbox.checked = !checkbox.checked;
+                    checkbox.disabled = false;
                 }
             } catch (e) {
                 checkbox.checked = !checkbox.checked;
+                checkbox.disabled = false;
                 showToast('Request failed', 'error');
             }
         }
 
         async function loadBloatware() {
             const tbody = document.getElementById('debloat-tbody');
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">Scanning packages...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Scanning packages...</td></tr>';
             try {
                 const res = await fetch('/api/bloatware');
                 const apps = await res.json();
@@ -864,7 +1296,7 @@
                         : `<span style="font-size: 12px; color: var(--text-muted);">—</span>`;
                     row.innerHTML = `
                         <td><div class="item-title">${esc(a.display_name)}</div></td>
-                        <td style="font-size: 13px; color: var(--text-secondary);">${esc(a.description)}</td>
+                        <td style="font-size: 12.5px; color: var(--text-muted);">${esc(a.description)}</td>
                         <td>${statusBadge}</td>
                         <td style="text-align: right;">${actionBtn}</td>
                     `;
@@ -899,13 +1331,27 @@
         }
 
         async function purgeBloatware() {
-            showToast('Purging detected bloatware packages...');
+            const ok = await showDialog(
+                'Purge Detected Bloatware',
+                'Remove all detected pre-installed promotional UWP packages? Core Windows apps and Store dependencies remain protected.',
+                true
+            );
+            if (!ok) return;
+            const btn = document.getElementById('btn-purge-bloat');
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Purging...';
             try {
                 const res = await fetch('/api/purge-bloatware', { method: 'POST' });
                 const data = await res.json();
                 showToast(`Processed ${data.removed.length} bloatware packages.`);
                 loadBloatware();
-            } catch (e) { showToast('Purge failed', 'error'); }
+            } catch (e) {
+                showToast('Purge failed', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = orig;
+            }
         }
 
         async function loadStartup() {
@@ -915,7 +1361,7 @@
                 const items = await res.json();
                 tbody.innerHTML = '';
                 if (items.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">No autostart programs found.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No autostart programs found.</td></tr>';
                     return;
                 }
                 items.forEach((i, idx) => {
@@ -946,6 +1392,7 @@
         async function toggleStartup(idx, checkbox) {
             const item = window._startupItems?.[idx];
             if (!item) return;
+            checkbox.disabled = true;
             try {
                 const res = await fetch('/api/startup-toggle', {
                     method: 'POST',
@@ -959,9 +1406,11 @@
                     const err = await res.json().catch(() => ({}));
                     showToast(err.message || 'Requires Administrator privileges for HKLM items', 'error');
                     checkbox.checked = !checkbox.checked;
+                    checkbox.disabled = false;
                 }
             } catch (e) {
                 checkbox.checked = !checkbox.checked;
+                checkbox.disabled = false;
                 showToast('Failed to update startup item', 'error');
             }
         }
@@ -973,7 +1422,7 @@
                 const backups = await res.json();
                 tbody.innerHTML = '';
                 if (backups.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">No active backup snapshots.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No active backup snapshots.</td></tr>';
                     return;
                 }
                 backups.forEach((b, idx) => {
@@ -1023,8 +1472,18 @@
             }
         }
 
-        async function rollbackAll() {
-            if (!confirm('Revert all optimizations back to their original snapshotted state?')) return;
+        async function rollbackAll(btn) {
+            const ok = await showDialog(
+                'Rollback All Changes',
+                'Revert all optimizations back to their original snapshotted registry and service state?',
+                true
+            );
+            if (!ok) return;
+            const orig = btn ? btn.innerText : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'Rolling back...';
+            }
             try {
                 const res = await fetch('/api/rollback-all', { method: 'POST' });
                 const data = await res.json();
@@ -1034,10 +1493,18 @@
                 } else {
                     showToast(data.message || 'Rollback failed', 'error');
                 }
-            } catch (e) { showToast('Rollback failed', 'error'); }
+            } catch (e) {
+                showToast('Rollback failed', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = orig;
+                }
+            }
         }
 
         // Boot
+        applyTheme(localStorage.getItem('winopt_theme') || 'dark');
         loadMeta();
         loadProfile();
         refreshLiveMetrics();

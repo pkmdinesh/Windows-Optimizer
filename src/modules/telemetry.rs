@@ -188,5 +188,47 @@ pub fn get_telemetry_tweaks() -> Vec<Tweak> {
                 Ok(())
             },
         },
+        Tweak {
+            id: "disable_tailored_experiences",
+            name: "Disable Tailored Experiences with Diagnostic Data",
+            description: "Prevents Microsoft from using diagnostic data to offer personalized tips, ads, and recommendations.",
+            category: TweakCategory::Privacy,
+            risk_level: RiskLevel::Safe,
+            is_applicable: |_| true,
+            check_status: || {
+                let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+                if let Ok(key) = hkcu.open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Privacy") {
+                    if let Ok(val) = key.get_value::<u32, _>("TailoredExperiencesWithDiagnosticDataEnabled") {
+                        return val == 0;
+                    }
+                }
+                false
+            },
+            apply: |rb, session_id| {
+                let subkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy";
+                let snap = RollbackManager::snapshot_registry_value(
+                    "HKCU",
+                    subkey,
+                    "TailoredExperiencesWithDiagnosticDataEnabled",
+                );
+
+                let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+                let (key, _) = hkcu.create_subkey(subkey).map_err(|e| e.to_string())?;
+                key.set_value("TailoredExperiencesWithDiagnosticDataEnabled", &0u32)
+                    .map_err(|e| e.to_string())?;
+
+                rb.save_backup(&OptimizationBackup {
+                    session_id: session_id.to_string(),
+                    timestamp: chrono::Local::now().to_rfc3339(),
+                    tweak_id: "disable_tailored_experiences".to_string(),
+                    description: "Disable Tailored Experiences with Diagnostic Data".to_string(),
+                    registry_snapshots: vec![snap],
+                    service_snapshots: vec![],
+                })?;
+
+                Ok(())
+            },
+            revert: |rb| rb.revert_by_tweak_id("disable_tailored_experiences"),
+        },
     ]
 }

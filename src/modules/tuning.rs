@@ -404,5 +404,42 @@ pub fn get_performance_tweaks() -> Vec<Tweak> {
             },
             revert: |rb| rb.revert_by_tweak_id("disable_edge_background_boost"),
         },
+        Tweak {
+            id: "enable_taskbar_end_task",
+            name: "Enable 'End Task' in Windows 11 Taskbar Menu",
+            description: "Adds an instant 'End task' option when right-clicking app icons on the Windows 11 taskbar without opening Task Manager.",
+            category: TweakCategory::Performance,
+            risk_level: RiskLevel::Safe,
+            is_applicable: |p| p.os.is_windows_11,
+            check_status: || {
+                let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+                if let Ok(key) = hkcu.open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings") {
+                    if let Ok(val) = key.get_value::<u32, _>("TaskbarEndTask") {
+                        return val == 1;
+                    }
+                }
+                false
+            },
+            apply: |rb, session_id| {
+                let subkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings";
+                let snap = RollbackManager::snapshot_registry_value("HKCU", subkey, "TaskbarEndTask");
+
+                let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+                let (key, _) = hkcu.create_subkey(subkey).map_err(|e| e.to_string())?;
+                key.set_value("TaskbarEndTask", &1u32).map_err(|e| e.to_string())?;
+
+                rb.save_backup(&OptimizationBackup {
+                    session_id: session_id.to_string(),
+                    timestamp: chrono::Local::now().to_rfc3339(),
+                    tweak_id: "enable_taskbar_end_task".to_string(),
+                    description: "Enable 'End Task' in Windows 11 Taskbar Menu".to_string(),
+                    registry_snapshots: vec![snap],
+                    service_snapshots: vec![],
+                })?;
+
+                Ok(())
+            },
+            revert: |rb| rb.revert_by_tweak_id("enable_taskbar_end_task"),
+        },
     ]
 }

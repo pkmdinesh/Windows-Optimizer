@@ -28,6 +28,7 @@ pub struct CleanResult {
 pub struct MemoryBoostResult {
     pub dns_flushed: bool,
     pub memory_freed_mb: u64,
+    pub processes_trimmed: usize,
     pub message: String,
 }
 
@@ -104,21 +105,33 @@ impl CleanerManager {
             is_recycle_bin: false,
         });
 
-        // 4. Browser Caches (Chrome, Edge, Brave - safe cache only, preserves cookies/logins)
+        // 4. Browser Caches (Chrome, Edge, Brave, Firefox - safe cache only, preserves cookies/logins)
         let mut browser_paths = Vec::new();
         if let Some(ref lp) = local_path {
             browser_paths.extend(existing(vec![
                 lp.join("Google\\Chrome\\User Data\\Default\\Cache\\Cache_Data"),
                 lp.join("Google\\Chrome\\User Data\\Default\\Code Cache"),
+                lp.join("Google\\Chrome\\User Data\\Default\\GPUCache"),
                 lp.join("Microsoft\\Edge\\User Data\\Default\\Cache\\Cache_Data"),
                 lp.join("Microsoft\\Edge\\User Data\\Default\\Code Cache"),
+                lp.join("Microsoft\\Edge\\User Data\\Default\\GPUCache"),
                 lp.join("BraveSoftware\\Brave-Browser\\User Data\\Default\\Cache\\Cache_Data"),
+                lp.join("BraveSoftware\\Brave-Browser\\User Data\\Default\\Code Cache"),
             ]));
+            let ff_profiles = lp.join("Mozilla\\Firefox\\Profiles");
+            if let Ok(entries) = fs::read_dir(&ff_profiles) {
+                for entry in entries.flatten() {
+                    let cache2 = entry.path().join("cache2\\entries");
+                    if cache2.exists() {
+                        browser_paths.push(cache2);
+                    }
+                }
+            }
         }
         list.push(TargetCategory {
             id: "browser_cache",
             name: "Browser Web & Code Caches",
-            description: "Cached images and scripts from Chrome, Edge & Brave (preserves logins & cookies)",
+            description: "Cached images, scripts, and GPU shader caches from Chrome, Edge, Brave & Firefox (preserves logins & cookies)",
             paths: browser_paths,
             is_thumb_filter: false,
             is_recycle_bin: false,
@@ -194,7 +207,31 @@ impl CleanerManager {
             is_recycle_bin: false,
         });
 
-        // 10. Recycle Bin
+        // 10. Windows Error Reporting Logs
+        let mut wer_paths = Vec::new();
+        if let Some(ref lp) = local_path {
+            wer_paths.extend(existing(vec![
+                lp.join("Microsoft\\Windows\\WER\\ReportArchive"),
+                lp.join("Microsoft\\Windows\\WER\\ReportQueue"),
+            ]));
+        }
+        if let Ok(programdata) = std::env::var("PROGRAMDATA") {
+            let pd_path = PathBuf::from(programdata);
+            wer_paths.extend(existing(vec![
+                pd_path.join("Microsoft\\Windows\\WER\\ReportArchive"),
+                pd_path.join("Microsoft\\Windows\\WER\\ReportQueue"),
+            ]));
+        }
+        list.push(TargetCategory {
+            id: "wer_reports",
+            name: "Windows Error Reporting Logs",
+            description: "Archived diagnostic crash & hang reports queued by Windows Error Reporting",
+            paths: wer_paths,
+            is_thumb_filter: false,
+            is_recycle_bin: false,
+        });
+
+        // 11. Recycle Bin
         list.push(TargetCategory {
             id: "recycle_bin",
             name: "Windows Recycle Bin",
@@ -398,7 +435,7 @@ impl CleanerManager {
             if cat.is_recycle_bin {
                 let (bin_bytes, bin_count) = Self::query_recycle_bin_stats();
                 println!("    [-] Emptying Windows Recycle Bin...");
-                let _ = silent_cmd("powershell")
+                let status = silent_cmd("powershell")
                     .args([
                         "-NoProfile",
                         "-NonInteractive",
@@ -406,8 +443,17 @@ impl CleanerManager {
                         "Clear-RecycleBin -Force -ErrorAction SilentlyContinue",
                     ])
                     .output();
-                total_freed += bin_bytes;
-                total_files += bin_count;
+                let ok = status.map(|o| o.status.success()).unwrap_or(false);
+                if ok {
+                    let (after_bytes, after_count) = Self::query_recycle_bin_stats();
+                    total_freed += bin_bytes.saturating_sub(after_bytes);
+                    total_files += bin_count.saturating_sub(after_count);
+                    if after_count > 0 {
+                        total_errors += after_count;
+                    }
+                } else {
+                    total_errors += bin_count.max(1);
+                }
                 cleaned_names.push(cat.name.to_string());
                 continue;
             }
@@ -448,11 +494,37 @@ impl CleanerManager {
         sys.refresh_memory();
         let avail_before = sys.available_memory();
 
-        // 1. Flush DNS cache silently
+        // 1. Flush DNS cache silently (with Clear-DnsClientCache fallback for non-elevated Windows 11)
         let dns_res = silent_cmd("ipconfig").args(["/flushdns"]).output();
-        let dns_ok = dns_res.map(|o| o.status.success()).unwrap_or(false);
+        let (dns_ok, dns_needs_admin) = match dns_res {
+            Ok(o) if o.status.success() => (true, false),
+            Ok(o) => {
+                let out_txt = format!(
+                    "{} {}",
+                    String::from_utf8_lossy(&o.stdout),
+                    String::from_utf8_lossy(&o.stderr)
+                )
+                .to_ascii_lowercase();
+                let needs_elev = out_txt.contains("elevation");
+                let ps_ok = silent_cmd("powershell")
+                    .args(["-NoProfile", "-NonInteractive", "-Command", "Clear-DnsClientCache"])
+                    .output()
+                    .map(|p| p.status.success())
+                    .unwrap_or(false);
+                (ps_ok, needs_elev && !ps_ok)
+            }
+            Err(_) => {
+                let ps_ok = silent_cmd("powershell")
+                    .args(["-NoProfile", "-NonInteractive", "-Command", "Clear-DnsClientCache"])
+                    .output()
+                    .map(|p| p.status.success())
+                    .unwrap_or(false);
+                (ps_ok, false)
+            }
+        };
 
         // 2. Trim working sets for running processes using Win32 EmptyWorkingSet
+        let mut processes_trimmed = 0usize;
         #[cfg(windows)]
         {
             const PROCESS_QUERY_INFORMATION: u32 = 0x0400;
@@ -468,7 +540,9 @@ impl CleanerManager {
                     let handle =
                         OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA, 0, raw_pid);
                     if handle != 0 {
-                        let _ = EmptyWorkingSet(handle);
+                        if EmptyWorkingSet(handle) != 0 {
+                            processes_trimmed += 1;
+                        }
                         let _ = CloseHandle(handle);
                     }
                 }
@@ -482,19 +556,25 @@ impl CleanerManager {
 
         let message = if dns_ok {
             format!(
-                "DNS cache flushed & process working sets trimmed ({} MB RAM reclaimed).",
-                freed_mb
+                "DNS cache flushed & {} process working sets trimmed ({} MB RAM reclaimed).",
+                processes_trimmed, freed_mb
+            )
+        } else if dns_needs_admin {
+            format!(
+                "{} process working sets trimmed ({} MB RAM reclaimed); DNS flush requires Administrator.",
+                processes_trimmed, freed_mb
             )
         } else {
             format!(
-                "Process working sets trimmed ({} MB RAM reclaimed); DNS cache flush failed.",
-                freed_mb
+                "{} process working sets trimmed ({} MB RAM reclaimed); DNS cache flush failed.",
+                processes_trimmed, freed_mb
             )
         };
 
         MemoryBoostResult {
             dns_flushed: dns_ok,
             memory_freed_mb: freed_mb,
+            processes_trimmed,
             message,
         }
     }
